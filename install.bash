@@ -314,22 +314,30 @@ function setup_workspace {
 
 function install_microros {
     cd $WORKSPACE
-    if [ ! -d src/micro_ros_setup ]
-        then
-            git clone -b $ROS_DISTRO https://github.com/micro-ROS/micro_ros_setup.git src/micro_ros_setup
+    sudo apt-get update
+    sudo apt-get install -y --no-install-recommends \
+        git build-essential cmake python3-vcstool \
+        libasio-dev libtinyxml2-dev libssl-dev
+    local uros_branch="$ROS_DISTRO"
+    if [ ! -d src/micro-ROS-Agent ]; then
+        if ! git ls-remote --exit-code --heads https://github.com/micro-ROS/micro-ROS-Agent.git "$uros_branch" >/dev/null 2>&1; then
+            uros_branch="rolling"
+        fi
+        git clone --depth 1 -b "$uros_branch" https://github.com/micro-ROS/micro-ROS-Agent.git src/micro-ROS-Agent
     fi
-    sudo apt install -y python3-vcstool build-essential
-    sudo apt update && rosdep update
-    rosdep init || echo "rosdep already initialized"
-    rosdep install --from-path src --ignore-src -y --skip-keys microxrcedds_agent --skip-keys micro_ros_agent
-    colcon build
-    source $WORKSPACE/install/setup.bash
+    if [ ! -d src/micro_ros_msgs ]; then
+        local msgs_branch="$ROS_DISTRO"
+        if ! git ls-remote --exit-code --heads https://github.com/micro-ROS/micro_ros_msgs.git "$msgs_branch" >/dev/null 2>&1; then
+            msgs_branch="rolling"
+        fi
+        git clone --depth 1 -b "$msgs_branch" https://github.com/micro-ROS/micro_ros_msgs.git src/micro_ros_msgs
+    fi
 }
 
 function setup_microros_agent {
     cd $WORKSPACE
-    ros2 run micro_ros_setup create_agent_ws.sh
-    ros2 run micro_ros_setup build_agent.sh
+    source /opt/ros/$ROS_DISTRO/setup.bash
+    colcon build --packages-up-to micro_ros_agent
     source $WORKSPACE/install/setup.bash
 }
 
@@ -337,12 +345,12 @@ function install_linorobot2_pkg {
     cd $WORKSPACE
     if [ ! -d src/linorobot2 ]
         then
-            git clone -b $ROS_DISTRO https://github.com/linorobot/linorobot2 src/linorobot2
+            git clone https://github.com/linorobot/linorobot2 src/linorobot2
     fi
     cd $WORKSPACE/src/linorobot2/linorobot2_gazebo
     touch COLCON_IGNORE
     cd $WORKSPACE
-    rosdep update && rosdep install --from-path src --ignore-src -y --skip-keys microxrcedds_agent
+    rosdep update && rosdep install --from-path src --ignore-src -r -y --skip-keys microxrcedds_agent --skip-keys micro_ros_agent
     colcon build
     source $WORKSPACE/install/setup.bash
 }

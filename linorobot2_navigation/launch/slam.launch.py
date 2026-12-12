@@ -13,18 +13,23 @@
 # limitations under the License.
 
 import os
+import sys
+from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch import LaunchContext
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.conditions import IfCondition
-from launch.substitutions import EnvironmentVariable
 from launch_ros.substitutions import FindPackageShare
 from launch_ros.actions import Node
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from _nav2_params import adapt_nav2_params_for_distro, nav2_lifecycle_manager_action  # noqa: E402
+
 
 def generate_launch_description():
+    ros_distro = os.environ.get('ROS_DISTRO', 'jazzy')
+
     slam_launch_path = PathJoinSubstitution(
         [FindPackageShare('slam_toolbox'), 'launch', 'online_async_launch.py']
     )
@@ -37,19 +42,26 @@ def generate_launch_description():
         [FindPackageShare('nav2_bringup'), 'launch', 'navigation_launch.py']
     )
 
-    nav2_config_path = PathJoinSubstitution(
-        [FindPackageShare('linorobot2_navigation'), 'config', 'navigation.yaml']    
+    raw_nav2_config_path = os.path.join(
+        get_package_share_directory('linorobot2_navigation'),
+        'config',
+        'navigation.yaml',
     )
+    nav2_config_path = adapt_nav2_params_for_distro(raw_nav2_config_path, ros_distro)
 
     rviz_config_path = PathJoinSubstitution(
         [FindPackageShare('linorobot2_navigation'), 'rviz', 'linorobot2_slam.rviz']
     )
-    
-    lc = LaunchContext()
-    ros_distro = EnvironmentVariable('ROS_DISTRO')
-    slam_param_name = 'slam_params_file'
-    if ros_distro.perform(lc) == 'foxy': 
-        slam_param_name = 'params_file'
+
+    slam_param_name = 'params_file' if ros_distro == 'foxy' else 'slam_params_file'
+
+    nav2_launch_args = {
+        'use_sim_time': LaunchConfiguration("sim"),
+        'params_file': nav2_config_path,
+    }
+    if ros_distro in ('lyrical', 'rolling'):
+        nav2_launch_args['use_keepout_zones'] = 'False'
+        nav2_launch_args['use_speed_zones'] = 'False'
 
     return LaunchDescription([
         DeclareLaunchArgument(
@@ -83,11 +95,10 @@ def generate_launch_description():
 
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(navigation_launch_path),
-            launch_arguments={
-                'use_sim_time': LaunchConfiguration("sim"),
-                'params_file': nav2_config_path
-            }.items()
+            launch_arguments=nav2_launch_args.items()
         ),
+
+        *([mgr] if (mgr := nav2_lifecycle_manager_action(LaunchConfiguration("sim"))) else []),
 
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(slam_launch_path),

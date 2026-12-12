@@ -7,6 +7,7 @@ ekf_filter_node:
         map_frame: map             
         odom_frame: odom            
         base_link_frame: base_footprint 
+        base_link_frame_output: base_footprint
         world_frame: odom 
 
         #x     , y     , z,

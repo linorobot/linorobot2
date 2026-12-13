@@ -13,15 +13,48 @@
 # limitations under the License.
 
 import os
+from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription
 from launch.substitutions import LaunchConfiguration, Command, PathJoinSubstitution
 from launch.launch_description_sources import PythonLaunchDescriptionSource
-from launch_ros.actions import Node
+from launch_ros.actions import LifecycleNode, Node
 from launch_ros.substitutions import FindPackageShare
 from launch_ros.actions import ComposableNodeContainer
 from launch_ros.descriptions import ComposableNode
 from launch.conditions import IfCondition
+
+
+def _ekf_node_action(parameters, remappings):
+    use_lifecycle = False
+    try:
+        ekf_launch = os.path.join(
+            get_package_share_directory('robot_localization'), 'launch', 'ekf.launch.py'
+        )
+        with open(ekf_launch, 'r', encoding='utf-8') as f:
+            use_lifecycle = 'LifecycleNode' in f.read()
+    except Exception:
+        pass
+
+    if use_lifecycle:
+        return LifecycleNode(
+            package='robot_localization',
+            executable='ekf_node',
+            name='ekf_filter_node',
+            namespace='',
+            output='screen',
+            autostart=True,
+            parameters=parameters,
+            remappings=remappings,
+        )
+    return Node(
+        package='robot_localization',
+        executable='ekf_node',
+        name='ekf_filter_node',
+        output='screen',
+        parameters=parameters,
+        remappings=remappings,
+    )
 
 
 def generate_launch_description():
@@ -162,13 +195,9 @@ def generate_launch_description():
             name='command_timeout'
         ),
 
-        Node(
-            package='robot_localization',
-            executable='ekf_node',
-            name='ekf_filter_node',
-            output='screen',
+        _ekf_node_action(
             parameters=[
-                {'use_sim_time': use_sim_time}, 
+                {'use_sim_time': use_sim_time},
                 ekf_config_path
             ],
             remappings=[("odometry/filtered", LaunchConfiguration("odom_topic"))]

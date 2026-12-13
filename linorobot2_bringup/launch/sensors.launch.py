@@ -36,7 +36,8 @@ def generate_launch_description():
     depth_topics = {
         '': ['', '', '', {}, '', ''],
         'realsense': ['/camera/depth/image_rect_raw', '/camera/depth/camera_info'],
-        'astra': ['/depth/rgb/ir', '/camera_info'],
+        'astra': ['/camera/depth/image_raw', '/camera/depth/camera_info'],
+        'astrapro': ['/camera/depth/image_raw', '/camera/depth/camera_info'],
         'zed': ['/zed/depth/depth_registered', '/zed/depth/camera_info'],
         'zed2': ['/zed/depth/depth_registered', '/zed/depth/camera_info'],
         'zed2i': ['/zed/depth/depth_registered', '/zed/depth/camera_info'],
@@ -50,6 +51,7 @@ def generate_launch_description():
         '': '',
         'realsense': '/camera/depth/color/points',
         'astra': '/camera/depth/points',
+        'astrapro': '/camera/depth/points',
         'zed': '/zed/point_cloud/cloud_registered',
         'zed2': '/zed/point_cloud/cloud_registered',
         'zed2i': '/zed/point_cloud/cloud_registered',

@@ -27,6 +27,12 @@ def generate_launch_description():
     )
 
     return LaunchDescription([
+        DeclareLaunchArgument(
+            name='cmd_vel_topic',
+            default_value='cmd_vel_nav',
+            description='Output velocity command topic (defaults to cmd_vel_nav so velocity_smoother and collision_monitor guard teleop; override to cmd_vel if running without Nav2)'
+        ),
+
         Node(
             package='joy_linux',
             executable='joy_linux_node',
@@ -39,6 +45,7 @@ def generate_launch_description():
             executable='teleop_node',
             name='teleop_twist_joy_node',
             output='screen',
-            parameters=[joy_config_path]
+            parameters=[joy_config_path],
+            remappings=[('cmd_vel', LaunchConfiguration('cmd_vel_topic'))]
         )
     ])

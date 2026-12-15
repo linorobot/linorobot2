@@ -14,7 +14,7 @@
 
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
-from launch.substitutions import LaunchConfiguration, PathJoinSubstitution, PythonExpression
+from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch_ros.actions import Node
 from launch_ros.substitutions import FindPackageShare
@@ -22,16 +22,8 @@ from launch.conditions import IfCondition, UnlessCondition
 
 
 def generate_launch_description():
-    sensors_launch_path = PathJoinSubstitution(
-        [FindPackageShare('linorobot2_bringup'), 'launch', 'sensors.launch.py']
-    )
-
     joy_launch_path = PathJoinSubstitution(
         [FindPackageShare('linorobot2_bringup'), 'launch', 'joy_teleop.launch.py']
-    )
-
-    description_launch_path = PathJoinSubstitution(
-        [FindPackageShare('linorobot2_description'), 'launch', 'description.launch.py']
     )
 
     ekf_config_path = PathJoinSubstitution(
@@ -131,8 +123,15 @@ def generate_launch_description():
             PythonLaunchDescriptionSource(default_robot_launch_path),
             condition=UnlessCondition(LaunchConfiguration("custom_robot")),
             launch_arguments={
-                'base_serial_port': LaunchConfiguration("base_serial_port")
+                'base_serial_port': LaunchConfiguration("base_serial_port"),
+                'micro_ros_transport': LaunchConfiguration("micro_ros_transport"),
+                'micro_ros_port': LaunchConfiguration("micro_ros_port"),
             }.items()
+        ),
+
+        IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(joy_launch_path),
+            condition=IfCondition(LaunchConfiguration("joy")),
         ),
 
         IncludeLaunchDescription(

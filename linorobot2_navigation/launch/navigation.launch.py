@@ -14,13 +14,12 @@
 
 import os
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
+from launch.actions import DeclareLaunchArgument, GroupAction, IncludeLaunchDescription
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.conditions import IfCondition
 from launch_ros.substitutions import FindPackageShare
-from launch_ros.actions import Node
-from launch.conditions import IfCondition
+from launch_ros.actions import Node, SetRemap
 
 
 MAP_NAME='turtlebot3_world' #change to the name of your own map here
@@ -79,16 +78,23 @@ def generate_launch_description():
             description='Initial robot yaw'
         ),
 
-        IncludeLaunchDescription(
-            PythonLaunchDescriptionSource(nav2_launch_path),
-            launch_arguments={
-                'map': LaunchConfiguration("map"),
-                'use_sim_time': LaunchConfiguration("sim"),
-                'params_file': nav2_config_path,
-                'initial_pose_x': LaunchConfiguration('initial_pose_x'),
-                'initial_pose_y': LaunchConfiguration('initial_pose_y'),
-                'initial_pose_yaw': LaunchConfiguration('initial_pose_yaw')
-            }.items()
+        GroupAction(
+            actions=[
+                # Route docking_server velocity commands through velocity_smoother
+                # and collision_monitor instead of publishing raw /cmd_vel.
+                SetRemap(src='docking_server:cmd_vel', dst='cmd_vel_nav'),
+                IncludeLaunchDescription(
+                    PythonLaunchDescriptionSource(nav2_launch_path),
+                    launch_arguments={
+                        'map': LaunchConfiguration("map"),
+                        'use_sim_time': LaunchConfiguration("sim"),
+                        'params_file': nav2_config_path,
+                        'initial_pose_x': LaunchConfiguration('initial_pose_x'),
+                        'initial_pose_y': LaunchConfiguration('initial_pose_y'),
+                        'initial_pose_yaw': LaunchConfiguration('initial_pose_yaw')
+                    }.items()
+                ),
+            ]
         ),
 
         Node(

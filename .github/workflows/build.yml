@@ -3,9 +3,9 @@ on:
   schedule:
     - cron: '0 0 * * 5'  # Every Friday at midnight UTC
   push:
-    branches: [ jazzy, main, devel, 'upstream-pr/**' ]
+    branches: [ jazzy, lyrical, main, devel, 'upstream-pr/**' ]
   pull_request:
-    branches: [ jazzy, main, devel, 'upstream-pr/**' ]
+    branches: [ jazzy, lyrical, main, devel, 'upstream-pr/**' ]
   workflow_dispatch:
 
 concurrency:
@@ -14,24 +14,14 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     strategy:
       fail-fast: false
       matrix:
         include:
-          - distro: jazzy
-            base_image: hardware
-          - distro: jazzy
-            base_image: gazebo
-          - distro: jazzy
-            base_image: gazebo-cuda
           - distro: lyrical
             base_image: hardware
           - distro: lyrical
-            base_image: gazebo
-          - distro: rolling
-            base_image: hardware
-          - distro: rolling
             base_image: gazebo
     steps:
       - uses: actions/checkout@v5
@@ -59,7 +49,7 @@ jobs:
           export ROS_DISTRO="${{ matrix.distro }}"
           export DOCKER_ROS_DISTRO="${{ matrix.distro }}"
           export LINOROBOT2_HARDWARE_REPO="${{ vars.LINOROBOT2_HARDWARE_REPO || 'https://github.com/linorobot/linorobot2_hardware.git' }}"
-          export LINOROBOT2_HARDWARE_BRANCH="${{ vars.LINOROBOT2_HARDWARE_BRANCH || 'jazzy' }}"
+          export LINOROBOT2_HARDWARE_BRANCH="${{ vars.LINOROBOT2_HARDWARE_BRANCH || 'lyrical' }}"
           (cd docker && docker compose build sim-mcu)
 
           SIM_NAME="ci-sim-mcu-${{ matrix.distro }}-${{ github.run_id }}-${{ github.run_attempt }}"

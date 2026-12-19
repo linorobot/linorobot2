@@ -25,14 +25,6 @@ jobs:
             base_image: gazebo
           - distro: jazzy
             base_image: gazebo-cuda
-          - distro: lyrical
-            base_image: hardware
-          - distro: lyrical
-            base_image: gazebo
-          - distro: rolling
-            base_image: hardware
-          - distro: rolling
-            base_image: gazebo
     steps:
       - uses: actions/checkout@v5
 

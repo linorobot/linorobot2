@@ -1,11 +1,11 @@
-services:   
+services:
   build:
-    image: linorobot2:${BASE_IMAGE}
+    image: linorobot2:${BASE_IMAGE}-${DOCKER_ROS_DISTRO:-jazzy}
     build:
       context: ../
       dockerfile: docker/Dockerfile
       args:
-        - VIRTUALGL_VER=${VIRTUALGL_VER:-3.1}
+        - VIRTUALGL_VER=${VIRTUALGL_VER:-3.1.4}
         - HOST_UID=${HOST_UID:-1000}
         - HOST_GID=${HOST_GID:-1000}
         - BASE_IMAGE=${BASE_IMAGE}
@@ -15,8 +15,24 @@ services:
         - DEPTH_SENSOR=${DEPTH_SENSOR}
       target: final
 
+  sim-mcu:
+    container_name: sim-mcu
+    image: linorobot2:sim-mcu-${DOCKER_ROS_DISTRO:-jazzy}
+    build:
+      context: ../
+      dockerfile: docker/Dockerfile
+      args:
+        - DOCKER_ROS_DISTRO=${DOCKER_ROS_DISTRO:-jazzy}
+        - LINOROBOT2_HARDWARE_REPO=${LINOROBOT2_HARDWARE_REPO:-https://github.com/linorobot/linorobot2_hardware.git}
+        - LINOROBOT2_HARDWARE_BRANCH=${LINOROBOT2_HARDWARE_BRANCH:-jazzy}
+      target: sim-mcu
+    network_mode: host
+    environment:
+      - SIM_MCU_AGENT_IP=${SIM_MCU_AGENT_IP:-127.0.0.1}
+      - SIM_MCU_AGENT_PORT=${MICRO_ROS_PORT:-8888}
+
   base:
-    image: linorobot2:${BASE_IMAGE}
+    image: linorobot2:${BASE_IMAGE}-${DOCKER_ROS_DISTRO:-jazzy}
     stdin_open: true
     tty: true
     network_mode: host
@@ -25,15 +41,16 @@ services:
     environment:
       - GPU_ID=${GPU_ID:-0}
       - ROS_DOMAIN_ID=${ROS_DOMAIN_ID}
-      - LINOROBOT2_BASE=${ROBOT_BASE} 
-      - LINOROBOT2_LASER_SENSOR=${LASER_SENSOR} 
-      - LINOROBOT2_DEPTH_SENSOR=${DEPTH_SENSOR} 
+      - LINOROBOT2_BASE=${ROBOT_BASE}
+      - LINOROBOT2_LASER_SENSOR=${LASER_SENSOR}
+      - LINOROBOT2_DEPTH_SENSOR=${DEPTH_SENSOR}
       - DISPLAY=${DISPLAY}
       - QT_X11_NO_MITSHM=1
+      - QT_QPA_PLATFORM=${QT_QPA_PLATFORM:-xcb}
     volumes:
       - /tmp/.X11-unix:/tmp/.X11-unix:rw
       - $HOME/.Xauthority:/home/ros/.Xauthority
-      - ../linorobot2_navigation/maps:/home/ros/linorobot2_ws/src/linorobot2/linorobot2_navigation/maps:rw)
+      - ../linorobot2_navigation/maps:/home/ros/linorobot2_ws/src/linorobot2/linorobot2_navigation/maps:rw
 
   gazebo:
     container_name: gazebo
@@ -46,35 +63,35 @@ services:
       world_name:=${WORLD:-turtlebot3_world}
       spawn_x:=${SPAWN_X:-0.0}
       spawn_y:=${SPAWN_Y:-0.0}
-      spawn_yaw:=${SPAWN_Z:-0.0}
+      spawn_yaw:=${SPAWN_YAW:-0.0}
     devices:
       - /dev:/dev
     volumes:
-      - ../linorobot2_gazebo/worlds:/home/ros/linorobot2_ws/src/linorobot2/linorobot2_gazebo/worlds:rw)
-      - ../linorobot2_gazebo/models:/home/ros/linorobot2_ws/src/linorobot2/linorobot2_gazebo/models:rw)
+      - ../linorobot2_gazebo/worlds:/home/ros/linorobot2_ws/src/linorobot2/linorobot2_gazebo/worlds:rw
+      - ../linorobot2_gazebo/models:/home/ros/linorobot2_ws/src/linorobot2/linorobot2_gazebo/models:rw
 
   dev:
     container_name: dev
     extends: base
     command: sleep infinity
     volumes:
-    - ../.:/home/ros/linorobot2_ws/src/linorobot2
+      - ../.:/home/ros/linorobot2_ws/src/linorobot2
 
   bringup:
     container_name: bringup
     extends: base
     command: >
-      ros2 launch linorobot2_bringup bringup.launch.py 
+      ros2 launch linorobot2_bringup bringup.launch.py
       custom_robot:=${CUSTOM_ROBOT}
-      extra:=${LAUNCH_EXTRA} 
+      extra:=${LAUNCH_EXTRA}
       odom_topic:=${ODOM_TOPIC}
       base_serial_port:=${BASE_SERIAL_PORT}
+      micro_ros_transport:=${MICRO_ROS_TRANSPORT:-serial}
+      micro_ros_port:=${MICRO_ROS_PORT:-8888}
+      micro_ros_baudrate:=${MICRO_ROS_BAUDRATE:-921600}
       joy:=${LAUNCH_JOYSTICK}
     devices:
-      - /dev/ttyACM0:/dev/ttyACM0 # Change this according to your robot's base serial port
-    #   - /dev/ldlidar:/dev/ldlidar # This is needed for all hardware to be connected
-    #   - /dev/ydlidar:/dev/ydlidar 
-    #   - /dev/rplidar:/dev/rplidar 
+      - /dev:/dev
 
   slam:
     container_name: slam
@@ -97,7 +114,7 @@ services:
     container_name: save-map
     extends: base
     command: >
-      ros2 run nav2_map_server map_saver_cli 
+      ros2 run nav2_map_server map_saver_cli
       -f /home/ros/linorobot2_ws/src/linorobot2/linorobot2_navigation/maps/map
       --fmt png
       --ros-args -p save_map_timeout:=10000.
@@ -105,7 +122,7 @@ services:
   rviz-nav:
     container_name: rviz-nav
     extends: base
-    command: rviz2 -d /home/ros/linorobot2_ws/src/linorobot2/linorobot2_navigation/rviz/linorobot2_navigation.rviz
+    command: rviz2 -d /home/ros/linorobot2_ws/src/linorobot2/linorobot2_navigation/rviz/linorobot2_navigation.rviz --ros-args -p use_sim_time:=${SIM:-false}
 
   rviz:
     container_name: rviz
@@ -117,6 +134,6 @@ services:
     image: lsiobase/kasmvnc:alpine321
     network_mode: host
     environment:
-    - DISPLAY=:200
+      - DISPLAY=:200
     volumes:
-    - ./kasm-autostart:/defaults/autostart
+      - ./kasm-autostart:/defaults/autostart

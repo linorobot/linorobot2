@@ -312,6 +312,14 @@ function setup_workspace {
     source $WORKSPACE/install/setup.bash
 }
 
+function install_build_prereqs {
+    # Sensor drivers are built with colcon before install_microros runs, so
+    # a compiler and the other build tools must already be present on a
+    # clean system. Install them up front (idempotent).
+    sudo apt-get update
+    sudo apt-get install -y build-essential cmake git python3-vcstool
+}
+
 function install_microros {
     cd $WORKSPACE
     if [ ! -d src/micro_ros_setup ]
@@ -319,8 +327,9 @@ function install_microros {
             git clone -b $ROS_DISTRO https://github.com/micro-ROS/micro_ros_setup.git src/micro_ros_setup
     fi
     sudo apt install -y python3-vcstool build-essential
+    # rosdep must be initialized before rosdep update on a clean system.
+    sudo rosdep init || echo "rosdep already initialized"
     sudo apt update && rosdep update
-    rosdep init || echo "rosdep already initialized"
     rosdep install --from-path src --ignore-src -y --skip-keys microxrcedds_agent --skip-keys micro_ros_agent
     colcon build
     source $WORKSPACE/install/setup.bash
@@ -342,7 +351,12 @@ function install_linorobot2_pkg {
     cd $WORKSPACE/src/linorobot2/linorobot2_gazebo
     touch COLCON_IGNORE
     cd $WORKSPACE
-    rosdep update && rosdep install --from-path src --ignore-src -y --skip-keys microxrcedds_agent
+    # Initialize rosdep before updating it; this also covers the case
+    # where install_microros was skipped or failed.
+    sudo rosdep init || echo "rosdep already initialized"
+    sudo apt-get update
+    rosdep update
+    rosdep install --from-path src --ignore-src -y --skip-keys microxrcedds_agent
     colcon build
     source $WORKSPACE/install/setup.bash
 }
@@ -435,6 +449,9 @@ if [ "$UDEV_ONLY" != "true" ]; then
 fi
 
 #### Sensor install (driver + udev, or just udev, depending on flags)
+if [ "$UDEV_ONLY" != "true" ]; then
+    install_build_prereqs
+fi
 if [[ -n "$LASER_SENSOR" ]] && (printf '%s\n' "${LASER_SENSOR_ARRAY[@]}" | grep -xq "$LASER_SENSOR")
     then
         run_install $LASER_SENSOR

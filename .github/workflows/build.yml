@@ -3,35 +3,97 @@ on:
   schedule:
     - cron: '0 0 * * 5'  # Every Friday at midnight UTC
   push:
-    branches: [ jazzy, lyrical ]
+    branches: [ jazzy, lyrical, main, devel, 'upstream-pr/**' ]
   pull_request:
-    branches: [ jazzy, lyrical ]
+    branches: [ jazzy, lyrical, main, devel, 'upstream-pr/**' ]
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
-    runs-on: ${{ (github.base_ref || github.ref_name) == 'lyrical' && 'ubuntu-26.04' || 'ubuntu-24.04' }}
+    runs-on: ubuntu-26.04
     strategy:
       fail-fast: false
       matrix:
-        base_image: [hardware, gazebo, gazebo-cuda]
-        # althack/ros2 has no lyrical-cuda-gazebo image, so skip gazebo-cuda on lyrical
-        exclude:
-          - base_image: ${{ (github.base_ref || github.ref_name) == 'lyrical' && 'gazebo-cuda' || 'none' }}
+        include:
+          - distro: lyrical
+            base_image: hardware
+          - distro: lyrical
+            base_image: gazebo
     steps:
       - uses: actions/checkout@v5
-      
+
       - name: Create fake udev directory for hardware builds
         run: |
           sudo mkdir -p /etc/udev/rules.d
           bash install.bash --laser ld19 --udev-only
           cat /etc/udev/rules.d/ldlidar.rules
 
-      - name: Install and Build ROS2 environment - ${{ matrix.base_image }}
+      - name: Install and Build ROS2 environment - ${{ matrix.distro }} / ${{ matrix.base_image }}
         run: |
-          TARGET_BRANCH="${GITHUB_BASE_REF:-${GITHUB_REF_NAME:-jazzy}}"
-          export ROS_DISTRO="${TARGET_BRANCH}"
-          export DOCKER_ROS_DISTRO="${TARGET_BRANCH}"
+          export ROS_DISTRO="${{ matrix.distro }}"
+          export DOCKER_ROS_DISTRO="${{ matrix.distro }}"
           export ROBOT_BASE=2wd
           export LASER_SENSOR=ld19
-          export BASE_IMAGE=${{ matrix.base_image }}
-          cd docker && docker compose build
+          export BASE_IMAGE="${{ matrix.base_image }}"
+          cd docker && docker compose build build
+        shell: bash
+
+      - name: Sim MCU + SLAM + Nav2 integration test - ${{ matrix.distro }}
+        if: matrix.base_image == 'hardware'
+        run: |
+          set -euo pipefail
+          export ROS_DISTRO="${{ matrix.distro }}"
+          export DOCKER_ROS_DISTRO="${{ matrix.distro }}"
+          export LINOROBOT2_HARDWARE_REPO="${{ vars.LINOROBOT2_HARDWARE_REPO || 'https://github.com/linorobot/linorobot2_hardware.git' }}"
+          export LINOROBOT2_HARDWARE_BRANCH="${{ vars.LINOROBOT2_HARDWARE_BRANCH || 'lyrical' }}"
+          (cd docker && docker compose build sim-mcu)
+
+          SIM_NAME="ci-sim-mcu-${{ matrix.distro }}-${{ github.run_id }}-${{ github.run_attempt }}"
+          cleanup() {
+            docker rm -f "$SIM_NAME" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          cleanup
+
+          docker run -d --name "$SIM_NAME" --network none \
+            -e SIM_MCU_AGENT_IP=127.0.0.1 \
+            -e SIM_MCU_AGENT_PORT=8888 \
+            "linorobot2:sim-mcu-${{ matrix.distro }}"
+
+          docker run --rm --network "container:${SIM_NAME}" \
+            -v "$PWD/docker/test_sim_mcu_slam_nav.py:/tmp/test_sim_mcu_slam_nav.py:ro" \
+            -e ROS_DOMAIN_ID=0 \
+            -e LINOROBOT2_BASE=2wd \
+            -e LINOROBOT2_LASER_SENSOR="" \
+            -e LINOROBOT2_DEPTH_SENSOR="" \
+            "linorobot2:hardware-${{ matrix.distro }}" \
+            bash -c '
+              set -eo pipefail
+              PIDS=()
+              stop_all() {
+                for p in "${PIDS[@]}"; do kill -TERM "$p" 2>/dev/null || true; done
+                sleep 1
+                for p in "${PIDS[@]}"; do kill -KILL "$p" 2>/dev/null || true; done
+              }
+              trap stop_all EXIT
+
+              ros2 launch linorobot2_bringup bringup.launch.py micro_ros_transport:=udp4 > /tmp/bringup.log 2>&1 &
+              PIDS+=($!)
+
+              python3 /tmp/test_sim_mcu_slam_nav.py --laser-only > /tmp/laser.log 2>&1 &
+              PIDS+=($!)
+
+              ros2 launch linorobot2_navigation slam.launch.py > /tmp/slam.log 2>&1 &
+              PIDS+=($!)
+
+              if ! python3 -u /tmp/test_sim_mcu_slam_nav.py --goal-x 3.0 --goal-y 0.0 --goal-timeout 120; then
+                echo "=== bringup.log (tail) ==="; tail -n 80 /tmp/bringup.log || true
+                echo "=== slam.log (tail) ==="; tail -n 80 /tmp/slam.log || true
+                exit 1
+              fi
+            '
         shell: bash

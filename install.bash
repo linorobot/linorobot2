@@ -331,12 +331,24 @@ function setup_workspace {
     source $WORKSPACE/install/setup.bash
 }
 
+function install_build_prereqs {
+    # Sensor drivers are built with colcon before install_microros runs, so
+    # a compiler and the other build tools must already be present on a
+    # clean system. Install them up front (idempotent).
+    sudo apt-get update
+    sudo apt-get install -y build-essential cmake git python3-vcstool
+}
+
 function install_microros {
     cd $WORKSPACE
     sudo apt-get update
     sudo apt-get install -y --no-install-recommends \
         git build-essential cmake python3-vcstool \
         libasio-dev libtinyxml2-dev libssl-dev
+    # rosdep must be initialized before rosdep update on a clean system.
+    sudo rosdep init || echo "rosdep already initialized"
+    sudo apt-get update
+    rosdep update
     local uros_branch="$ROS_DISTRO"
     if [ ! -d src/micro-ROS-Agent ]; then
         if ! git ls-remote --exit-code --heads https://github.com/micro-ROS/micro-ROS-Agent.git "$uros_branch" >/dev/null 2>&1; then
@@ -364,12 +376,17 @@ function install_linorobot2_pkg {
     cd $WORKSPACE
     if [ ! -d src/linorobot2 ]
         then
-            git clone https://github.com/linorobot/linorobot2 src/linorobot2
+            git clone -b $ROS_DISTRO https://github.com/linorobot/linorobot2 src/linorobot2
     fi
     cd $WORKSPACE/src/linorobot2/linorobot2_gazebo
     touch COLCON_IGNORE
     cd $WORKSPACE
-    rosdep update && rosdep install --from-path src --ignore-src -r -y --skip-keys microxrcedds_agent --skip-keys micro_ros_agent
+    # Initialize rosdep before updating it; this also covers the case
+    # where install_microros was skipped or failed.
+    sudo rosdep init || echo "rosdep already initialized"
+    sudo apt-get update
+    rosdep update
+    rosdep install --from-path src --ignore-src -r -y --skip-keys microxrcedds_agent --skip-keys micro_ros_agent
     colcon build
     source $WORKSPACE/install/setup.bash
 }
@@ -462,6 +479,9 @@ if [ "$UDEV_ONLY" != "true" ]; then
 fi
 
 #### Sensor install (driver + udev, or just udev, depending on flags)
+if [ "$UDEV_ONLY" != "true" ]; then
+    install_build_prereqs
+fi
 if [[ -n "$LASER_SENSOR" ]] && (printf '%s\n' "${LASER_SENSOR_ARRAY[@]}" | grep -xq "$LASER_SENSOR")
     then
         run_install $LASER_SENSOR

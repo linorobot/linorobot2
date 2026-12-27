@@ -11,7 +11,16 @@ All commands below are run from the **repository root** unless a `cd` step expli
 
 ### 1. Configure docker/.env
 
-Edit `docker/.env` and set `BASE_IMAGE` to match your target use case:
+Edit `docker/.env` and set `DOCKER_ROS_DISTRO` to the ROS 2 release you want. It defaults to `jazzy` on every branch, so if you are using the `lyrical` branch you must change it:
+
+```
+DOCKER_ROS_DISTRO=jazzy     # default
+DOCKER_ROS_DISTRO=lyrical   # required on the lyrical branch
+```
+
+The `rolling` branch sets this for you. To see why the default is the same on every branch, see [Supporting Multiple ROS 2 Releases](evolution.md).
+
+Then set `BASE_IMAGE` to match your target use case:
 
 ```
 BASE_IMAGE=hardware      # Physical Robot

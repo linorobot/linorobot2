@@ -25,10 +25,10 @@ function show_help {
     echo "                          Valid values: ydlidar, xv11, ld06, ld19, stl27l,"
     echo "                                        a1, a2, a3, c1, s1, s2, s3, ldlidar,"
     echo "                                        realsense, zed, zedm, zed2, zed2i,"
-    echo "                                        oakd, oakdlite, oakdpro"
+    echo "                                        oakd, oakdlite, oakdpro, astra, astrapro"
     echo "  -d, --depth <sensor>    Depth sensor to install driver for."
     echo "                          Valid values: realsense, zed, zedm, zed2, zed2i,"
-    echo "                                        oakd, oakdlite, oakdpro"
+    echo "                                        oakd, oakdlite, oakdpro, astra, astrapro"
     echo "  -w, --workspace <path>  Target workspace path. (default: \$HOME/linorobot2_ws)"
     echo "      --exclude-udev      Skip udev rule installation (e.g. for Docker builds)."
     echo "      --udev-only         Only install udev rules; skip all driver and workspace"
@@ -83,7 +83,7 @@ ARCH="$(uname -m)"
 WORKSPACE="${WORKSPACE:-$HOME/linorobot2_ws}"
 
 ROBOT_TYPE_ARRAY=(2wd 4wd mecanum)
-DEPTH_SENSOR_ARRAY=(realsense zed zedm zed2 zed2i oakd oakdlite oakdpro)
+DEPTH_SENSOR_ARRAY=(realsense zed zedm zed2 zed2i oakd oakdlite oakdpro astra astrapro)
 LASER_SENSOR_ARRAY=(ydlidar xv11 ld06 ld19 stl27l a1 a2 a3 c1 s1 s2 s3 ldlidar)
 LASER_SENSOR_ARRAY+=(${DEPTH_SENSOR_ARRAY[@]})
 
@@ -167,12 +167,32 @@ function install_realsense {
 }
 
 function install_astra {
+    local astra_commit="f7e71d9ce806e788cb48d8580aac2c778fba4214"
+    local script_dir
+    script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+    sudo apt-get update
+    sudo apt-get install -y --no-install-recommends \
+        libuvc-dev libusb-1.0-0-dev libgoogle-glog-dev libeigen3-dev \
+        libopencv-dev nlohmann-json3-dev \
+        ros-$ROS_DISTRO-camera-info-manager ros-$ROS_DISTRO-cv-bridge \
+        ros-$ROS_DISTRO-image-geometry ros-$ROS_DISTRO-image-publisher \
+        ros-$ROS_DISTRO-image-transport ros-$ROS_DISTRO-message-filters \
+        ros-$ROS_DISTRO-tf2-eigen ros-$ROS_DISTRO-tf2-sensor-msgs ros-$ROS_DISTRO-tf2-ros
     cd $WORKSPACE
-    sudo apt install -y libuvc-dev libopenni2-dev
-    git clone https://github.com/linorobot/ros_astra_camera src/ros_astra_camera
-    colcon build
+    if [ ! -d "$WORKSPACE/src/ros2_astra_camera" ]; then
+        git clone https://github.com/orbbec/ros2_astra_camera.git src/ros2_astra_camera
+        git -C src/ros2_astra_camera checkout -q "$astra_commit"
+    fi
+    if [ -f "$script_dir/scripts/astra_camera_fixes.sh" ]; then
+        bash "$script_dir/scripts/astra_camera_fixes.sh" "$WORKSPACE/src/ros2_astra_camera"
+    elif [ -f "$WORKSPACE/src/linorobot2/scripts/astra_camera_fixes.sh" ]; then
+        bash "$WORKSPACE/src/linorobot2/scripts/astra_camera_fixes.sh" "$WORKSPACE/src/ros2_astra_camera"
+    fi
+    colcon build --packages-select astra_camera_msgs astra_camera --cmake-args -DCMAKE_BUILD_TYPE=Release
     source $WORKSPACE/install/setup.bash
 }
+
+function install_astrapro { install_astra; }
 
 function install_zed {
     cd /tmp
@@ -257,13 +277,12 @@ function udev_realsense {
 }
 
 function udev_astra {
-    # Clone repo if not already present (rules file lives inside the repo)
-    if [ ! -d "$WORKSPACE/src/ros_astra_camera" ]; then
-        cd $WORKSPACE
-        git clone https://github.com/linorobot/ros_astra_camera src/ros_astra_camera
-    fi
-    sudo cp $WORKSPACE/src/ros_astra_camera/56-orbbec-usb.rules /etc/udev/rules.d/
+    echo 'SUBSYSTEM=="usb", ATTR{idVendor}=="2bc5", MODE="0666", GROUP="plugdev"' \
+        | sudo tee /etc/udev/rules.d/56-orbbec-usb.rules >/dev/null
+    sudo udevadm control --reload-rules && sudo udevadm trigger || true
 }
+
+function udev_astrapro { udev_astra; }
 
 function udev_oakd {
     echo 'SUBSYSTEM=="usb", ATTRS{idVendor}=="03e7", MODE="0666"' | sudo tee /etc/udev/rules.d/80-movidius.rules
@@ -312,24 +331,44 @@ function setup_workspace {
     source $WORKSPACE/install/setup.bash
 }
 
+function install_build_prereqs {
+    # Sensor drivers are built with colcon before install_microros runs, so
+    # a compiler and the other build tools must already be present on a
+    # clean system. Install them up front (idempotent).
+    sudo apt-get update
+    sudo apt-get install -y build-essential cmake git python3-vcstool
+}
+
 function install_microros {
     cd $WORKSPACE
-    if [ ! -d src/micro_ros_setup ]
-        then
-            git clone -b $ROS_DISTRO https://github.com/micro-ROS/micro_ros_setup.git src/micro_ros_setup
+    sudo apt-get update
+    sudo apt-get install -y --no-install-recommends \
+        git build-essential cmake python3-vcstool \
+        libasio-dev libtinyxml2-dev libssl-dev
+    # rosdep must be initialized before rosdep update on a clean system.
+    sudo rosdep init || echo "rosdep already initialized"
+    sudo apt-get update
+    rosdep update
+    local uros_branch="$ROS_DISTRO"
+    if [ ! -d src/micro-ROS-Agent ]; then
+        if ! git ls-remote --exit-code --heads https://github.com/micro-ROS/micro-ROS-Agent.git "$uros_branch" >/dev/null 2>&1; then
+            uros_branch="rolling"
+        fi
+        git clone --depth 1 -b "$uros_branch" https://github.com/micro-ROS/micro-ROS-Agent.git src/micro-ROS-Agent
     fi
-    sudo apt install -y python3-vcstool build-essential
-    sudo apt update && rosdep update
-    rosdep init || echo "rosdep already initialized"
-    rosdep install --from-path src --ignore-src -y --skip-keys microxrcedds_agent --skip-keys micro_ros_agent
-    colcon build
-    source $WORKSPACE/install/setup.bash
+    if [ ! -d src/micro_ros_msgs ]; then
+        local msgs_branch="$ROS_DISTRO"
+        if ! git ls-remote --exit-code --heads https://github.com/micro-ROS/micro_ros_msgs.git "$msgs_branch" >/dev/null 2>&1; then
+            msgs_branch="rolling"
+        fi
+        git clone --depth 1 -b "$msgs_branch" https://github.com/micro-ROS/micro_ros_msgs.git src/micro_ros_msgs
+    fi
 }
 
 function setup_microros_agent {
     cd $WORKSPACE
-    ros2 run micro_ros_setup create_agent_ws.sh
-    ros2 run micro_ros_setup build_agent.sh
+    source /opt/ros/$ROS_DISTRO/setup.bash
+    colcon build --packages-up-to micro_ros_agent
     source $WORKSPACE/install/setup.bash
 }
 
@@ -342,7 +381,12 @@ function install_linorobot2_pkg {
     cd $WORKSPACE/src/linorobot2/linorobot2_gazebo
     touch COLCON_IGNORE
     cd $WORKSPACE
-    rosdep update && rosdep install --from-path src --ignore-src -y --skip-keys microxrcedds_agent
+    # Initialize rosdep before updating it; this also covers the case
+    # where install_microros was skipped or failed.
+    sudo rosdep init || echo "rosdep already initialized"
+    sudo apt-get update
+    rosdep update
+    rosdep install --from-path src --ignore-src -r -y --skip-keys microxrcedds_agent --skip-keys micro_ros_agent
     colcon build
     source $WORKSPACE/install/setup.bash
 }
@@ -435,6 +479,9 @@ if [ "$UDEV_ONLY" != "true" ]; then
 fi
 
 #### Sensor install (driver + udev, or just udev, depending on flags)
+if [ "$UDEV_ONLY" != "true" ]; then
+    install_build_prereqs
+fi
 if [[ -n "$LASER_SENSOR" ]] && (printf '%s\n' "${LASER_SENSOR_ARRAY[@]}" | grep -xq "$LASER_SENSOR")
     then
         run_install $LASER_SENSOR

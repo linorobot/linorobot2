@@ -83,6 +83,8 @@ Passing `--base` runs the full installation: workspace setup, sensor drivers, mi
 | `zed2` * | [Zed 2](https://www.stereolabs.com/zed-2) |
 | `zed2i` * | [Zed 2i](https://www.stereolabs.com/zed-2i) |
 | `zedm` * | [Zed Mini](https://www.stereolabs.com/zed-mini) |
+| `astra` * | [Orbbec Astra](https://orbbec3d.com/product-astra/) |
+| `astrapro` * | [Orbbec Astra Pro](https://orbbec3d.com/product-astra-pro/) |
 
 Sensors marked with `*` are depth cameras. When used as a laser sensor, the launch files will run [depthimage_to_laserscan](https://github.com/ros-perception/depthimage_to_laserscan) to convert the depth image to a laser scan. Omit `--laser` if you have no laser sensor.
 
@@ -98,6 +100,8 @@ Sensors marked with `*` are depth cameras. When used as a laser sensor, the laun
 | `oakd` | [OAK-D](https://shop.luxonis.com/collections/oak-cameras-1/products/oak-d) |
 | `oakdlite` | [OAK-D Lite](https://shop.luxonis.com/collections/oak-cameras-1/products/oak-d-lite-1) |
 | `oakdpro` | [OAK-D Pro](https://shop.luxonis.com/collections/oak-cameras-1/products/oak-d-pro) |
+| `astra` | [Orbbec Astra](https://orbbec3d.com/product-astra/) |
+| `astrapro` | [Orbbec Astra Pro](https://orbbec3d.com/product-astra-pro/) |
 
 ### Workstation: RVIZ (Remote Visualization) Support
 

@@ -1,0 +1,1208 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Build your own autonomous ROS2 robot with Nav2, SLAM Toolbox, and robot_localization">
+      
+      
+      
+        <link rel="canonical" href="https://linorobot.github.io/linorobot2/evolution/">
+      
+      
+        <link rel="prev" href="../tools/">
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Supporting Multiple ROS 2 Releases - linorobot2</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="indigo" data-md-color-accent="indigo">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#supporting-multiple-ros-2-releases" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="linorobot2" class="md-header__button md-logo" aria-label="linorobot2" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            linorobot2
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Supporting Multiple ROS 2 Releases
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/linorobot/linorobot2" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    linorobot/linorobot2
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="linorobot2" class="md-nav__button md-logo" aria-label="linorobot2" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    linorobot2
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/linorobot/linorobot2" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M439.6 236.1 244 40.5c-5.4-5.5-12.8-8.5-20.4-8.5s-15 3-20.4 8.4L162.5 81l51.5 51.5c27.1-9.1 52.7 16.8 43.4 43.7l49.7 49.7c34.2-11.8 61.2 31 35.5 56.7-26.5 26.5-70.2-2.9-56-37.3L240.3 199v121.9c25.3 12.5 22.3 41.8 9.1 55-6.4 6.4-15.2 10.1-24.3 10.1s-17.8-3.6-24.3-10.1c-17.6-17.6-11.1-46.9 11.2-56v-123c-20.8-8.5-24.6-30.7-18.6-45L142.6 101 8.5 235.1C3 240.6 0 247.9 0 255.5s3 15 8.5 20.4l195.6 195.7c5.4 5.4 12.7 8.4 20.4 8.4s15-3 20.4-8.4l194.7-194.7c5.4-5.4 8.4-12.8 8.4-20.4s-3-15-8.4-20.4"/></svg>
+  </div>
+  <div class="md-source__repository">
+    linorobot/linorobot2
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Overview
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../system_configurations/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    System Configurations
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../base_controller/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Base Controller
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../odometry/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Odometry
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sensors/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Setting Up Sensors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../transforms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Setting Up Transforms
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../mapping/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Mapping
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../navigation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Navigation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../docker/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Docker
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tools/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Simulation Tools
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Supporting Multiple ROS 2 Releases
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Supporting Multiple ROS 2 Releases
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Summary
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#status" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Status
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#why-we-do-it-this-way" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why we do it this way
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Why we do it this way">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-we-tried-before" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What we tried before
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-we-kept-from-each" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What we kept from each
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-release-differences-are-handled" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How release differences are handled
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How release differences are handled">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#nav2-parameters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Nav2 parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-each-kind-of-change-goes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where each kind of change goes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#merging" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Merging
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Merging">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#if-the-branches-separate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        If the branches separate
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#docker" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Docker
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ci" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CI
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rolling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rolling
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#adding-a-new-release" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adding a new release
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#summary" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Summary
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#status" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Status
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#why-we-do-it-this-way" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Why we do it this way
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Why we do it this way">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#what-we-tried-before" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What we tried before
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#what-we-kept-from-each" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        What we kept from each
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#how-release-differences-are-handled" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        How release differences are handled
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="How release differences are handled">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#nav2-parameters" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Nav2 parameters
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#where-each-kind-of-change-goes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Where each kind of change goes
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#merging" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Merging
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Merging">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#if-the-branches-separate" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        If the branches separate
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#docker" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Docker
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#ci" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CI
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#rolling" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Rolling
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#adding-a-new-release" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Adding a new release
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="supporting-multiple-ros-2-releases">Supporting Multiple ROS 2 Releases<a class="headerlink" href="#supporting-multiple-ros-2-releases" title="Permanent link">&para;</a></h1>
+<p>This page explains how linorobot2 supports several ROS 2 releases (currently Jazzy, Lyrical and Rolling), and why it is done this way. It is written for maintainers and contributors. If you only want to run linorobot2, pick the branch named after your ROS 2 release and follow <a href="../installation/">Installation</a>.</p>
+<h2 id="summary">Summary<a class="headerlink" href="#summary" title="Permanent link">&para;</a></h2>
+<ul>
+<li>There is one branch per release: <code>jazzy</code>, <code>lyrical</code> and <code>rolling</code>.</li>
+<li><code>jazzy</code> and <code>lyrical</code> point at <strong>the same commit</strong> for as long as that stays practical. Every change goes to both. If they ever have to separate, changes land on the oldest supported release and are merged forward (see <a href="#if-the-branches-separate">If the branches separate</a>).</li>
+<li>Where a release needs something different, the difference lives in a file or code path that is chosen at run time from <code>ROS_DISTRO</code>, or better, by checking what the installed packages support. On other releases that file does nothing.</li>
+<li><code>rolling</code> is <code>lyrical</code> plus a few commits that only make sense on Rolling. Changes move forward into it by merging <code>lyrical</code> into <code>rolling</code>.</li>
+<li>Rolling support is best effort.</li>
+</ul>
+<h2 id="status">Status<a class="headerlink" href="#status" title="Permanent link">&para;</a></h2>
+<p>The branch rules on this page are agreed. Some of the parts that make them work are still being built:</p>
+<ul>
+<li>[x] Shared fixes, Docker files and CI made the same for Jazzy and Lyrical. The remaining difference is the Nav2 parameters that Nav2 renamed or moved</li>
+<li>[x] CI builds both Jazzy and Lyrical on every PR and in the scheduled build</li>
+<li>[ ] Nav2 parameters split into layers</li>
+<li>[ ] <code>jazzy</code> and <code>lyrical</code> brought to the same commit</li>
+<li>[ ] The scheduled build also covers <code>rolling</code></li>
+<li>[ ] <code>rolling</code> branch created from <code>lyrical</code> (<code>install.bash</code> already clones the branch named by <code>ROS_DISTRO</code>, so it will pick it up)</li>
+</ul>
+<p>Until these are done, some sections below describe the plan rather than what the code does today.</p>
+<h2 id="why-we-do-it-this-way">Why we do it this way<a class="headerlink" href="#why-we-do-it-this-way" title="Permanent link">&para;</a></h2>
+<h3 id="what-we-tried-before">What we tried before<a class="headerlink" href="#what-we-tried-before" title="Permanent link">&para;</a></h3>
+<ul>
+<li><strong>Separate branches that drift apart.</strong> <code>jazzy</code> and <code>lyrical</code> used to differ by hand-edited changes in the same files (<code>navigation.yaml</code>, Docker files, CI). Each new feature had to be ported to each branch, and the ports drifted. Bug fixes landed on one branch and not the other.</li>
+<li><strong>Merging between drifting branches.</strong> At one point <code>jazzy</code> and <code>lyrical</code> were merged, which put Lyrical-only changes on Jazzy. It had to be reverted (PR #245). After that, lyrical was an ancestor of jazzy with a revert on top, so a later merge could have silently removed Lyrical support.</li>
+<li><strong>A single branch for all releases</strong> (PR #247). This made one branch adapt to Jazzy, Lyrical and Rolling. It was not accepted as the only branch, because each release still needs a branch where a problem with that release can be fixed and released without touching the others.</li>
+</ul>
+<h3 id="what-we-kept-from-each">What we kept from each<a class="headerlink" href="#what-we-kept-from-each" title="Permanent link">&para;</a></h3>
+<ul>
+<li>Separate branches per release, as ROS packages do, so each release has its own install target, CI, and place to fix problems.</li>
+<li>Release differences handled in the code and config, not in the branch history, so the branches can share a commit. This is how <a href="https://github.com/linorobot/linorobot2_hardware">linorobot2_hardware</a> works, where <code>jazzy</code> and <code>lyrical</code> are fast-forwarded together as features land.</li>
+</ul>
+<h2 id="how-release-differences-are-handled">How release differences are handled<a class="headerlink" href="#how-release-differences-are-handled" title="Permanent link">&para;</a></h2>
+<p>In order of preference:</p>
+<ol>
+<li><strong>Write it so it works on every release.</strong> Many apparent differences are just bug fixes or tuning that apply everywhere.</li>
+<li><strong>Check what the installed packages support.</strong> For example, <code>bringup.launch.py</code> checks whether <code>robot_localization</code> provides a lifecycle <code>ekf_node</code> and launches the matching node type. A check like this keeps working when Rolling becomes the next release, with no edits.</li>
+<li><strong>Choose a file by <code>ROS_DISTRO</code>.</strong> Use this when there is nothing to check for, such as renamed Nav2 parameters. Name the file after the release (for example <code>jazzy.yaml</code>, <code>lyrical.yaml</code>). If a release has no file of its own, use the file of the nearest older release.</li>
+</ol>
+<p>Avoid code that compares the release name against a list (<code>if distro in ('lyrical', 'rolling')</code>). Every new release means editing those lists.</p>
+<p>Do <strong>not</strong> write code that rewrites one release's config into another's at run time. We tried a converter that turned Jazzy's <code>navigation.yaml</code> into Lyrical's. It broke whenever Nav2 renamed or moved a parameter, and it was already out of date when it was written. Separate files are easier to read, review and test.</p>
+<h3 id="nav2-parameters">Nav2 parameters<a class="headerlink" href="#nav2-parameters" title="Permanent link">&para;</a></h3>
+<p><code>navigation.yaml</code> changes for two reasons: Nav2 changes its parameters between releases, and each robot needs its own size, speed and tolerance values. To keep those apart, the Nav2 parameters are split into layers that <code>navigation.launch.py</code> merges in this order (later files override earlier ones):</p>
+<ol>
+<li><code>config/nav2/common.yaml</code>: parameters that are the same on every release (most of them).</li>
+<li><code>config/nav2/distro/&lt;release&gt;.yaml</code>: only the parameters that differ on that release, such as the <code>bt_navigator</code> error code names and the <code>FollowPath</code> controller block.</li>
+<li>The robot's own parameters: <code>config/nav2/robots/${LINOROBOT2_BASE}.yaml</code> if it exists, or a file given with a launch argument.</li>
+</ol>
+<p>A robot file should only set simple values (footprint or radius, goal tolerances, AMCL update thresholds, velocity limits). Keep speed limits in <code>velocity_smoother</code> instead of the controller block where you can. The controller block is the part Nav2 changes most between releases, so a robot file that sets values there may need one version per release.</p>
+<div class="admonition note">
+<p class="admonition-title">Note</p>
+<p>The file layout above is the plan. Until it is in place, <code>config/navigation.yaml</code> is still a single file.</p>
+</div>
+<h2 id="where-each-kind-of-change-goes">Where each kind of change goes<a class="headerlink" href="#where-each-kind-of-change-goes" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Kind of change</th>
+<th>Where it goes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Features and bug fixes</td>
+<td><code>jazzy</code> and <code>lyrical</code> (same commit), then merged into <code>rolling</code>. If the branches have separated, the oldest supported release, then merged forward</td>
+</tr>
+<tr>
+<td>A difference a release needs, such as a renamed parameter</td>
+<td>A file or code path chosen at run time, committed to all branches</td>
+</tr>
+<tr>
+<td>A fix that only one of Jazzy or Lyrical needs</td>
+<td>Still committed to both, written so it does nothing on the other release</td>
+</tr>
+<tr>
+<td>A temporary Rolling workaround, such as building a package from source because its apt package is missing</td>
+<td><code>rolling</code> only</td>
+</tr>
+<tr>
+<td>A difference the next release will also need</td>
+<td>A release-named file, committed to all branches</td>
+</tr>
+</tbody>
+</table>
+<p>If something urgent can only be fixed on one of <code>jazzy</code> or <code>lyrical</code>, it is acceptable to commit it to that branch alone. That fix must still do nothing harmful on the other release, so that the other branch can fast-forward to include it and both point at the same commit again.</p>
+<h2 id="merging">Merging<a class="headerlink" href="#merging" title="Permanent link">&para;</a></h2>
+<ol>
+<li>Open the PR against <code>jazzy</code> or <code>lyrical</code>. Either works, because they are the same commit.</li>
+<li>CI on the PR builds and tests both Jazzy and Lyrical.</li>
+<li>
+<p>After merging, fast-forward the other branch to the same commit:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>git<span class="w"> </span>fetch<span class="w"> </span>origin
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>git<span class="w"> </span>push<span class="w"> </span>origin<span class="w"> </span>origin/jazzy:refs/heads/lyrical<span class="w">   </span><span class="c1"># or the other way round</span>
+</code></pre></div>
+<p>Here <code>origin</code> is the linorobot/linorobot2 remote. The push is refused if it is not a fast-forward, which means the branches have drifted apart and need fixing first.</p>
+</li>
+<li>
+<p>Bring the change into Rolling with a PR that merges <code>lyrical</code> into <code>rolling</code>, so that Rolling CI runs on it. Rolling-only commits are never merged back.</p>
+</li>
+</ol>
+<h3 id="if-the-branches-separate">If the branches separate<a class="headerlink" href="#if-the-branches-separate" title="Permanent link">&para;</a></h3>
+<p>Sharing a commit is the goal, not a promise. A newer release may one day change so much that handling it at run time is no longer reasonable, and <code>lyrical</code> (or a later release branch) needs commits of its own that cannot go on <code>jazzy</code>. If that happens:</p>
+<ul>
+<li>Features and fixes land on the <strong>oldest supported release</strong> that needs them.</li>
+<li>They move to newer releases by merging forward (<code>jazzy</code> into <code>lyrical</code>, then <code>lyrical</code> into <code>rolling</code>), with each merge done as a PR so the newer release's CI runs on it.</li>
+<li>Nothing is merged backwards. A change that lands on a newer release and is also needed on an older one should be moved to the older branch (change the PR's base and rebase it) before it is merged. Cherry-picking it back afterwards leaves duplicate commits that make later merges harder to follow.</li>
+<li>Release differences still go into release-named files where possible. That keeps each forward merge small, and keeps the door open to bringing the branches back to one commit later.</li>
+<li>The newer branch may then set its own release as the Docker default, since it no longer needs to match <code>jazzy</code>.</li>
+</ul>
+<p>Record the decision to separate, and the reason, on this page.</p>
+<p>Robot-specific branches (for your own robot) can be based on either <code>jazzy</code> or <code>lyrical</code> and rebased after each update.</p>
+<h2 id="docker">Docker<a class="headerlink" href="#docker" title="Permanent link">&para;</a></h2>
+<p>The Docker files default to Jazzy on every branch, so that <code>jazzy</code> and <code>lyrical</code> can share a commit. To build a Lyrical image, set the release in <code>docker/.env</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>DOCKER_ROS_DISTRO=lyrical
+</code></pre></div>
+<p>See <a href="../docker/#1-configure-dockerenv">Docker</a>.</p>
+<h2 id="ci">CI<a class="headerlink" href="#ci" title="Permanent link">&para;</a></h2>
+<ul>
+<li>The build workflow takes the release from the branch it runs on. A PR to <code>jazzy</code> or <code>lyrical</code> builds both releases.</li>
+<li>GitHub only runs scheduled workflows on the default branch (<code>jazzy</code>). The weekly scheduled build therefore runs from <code>jazzy</code> and checks out each release branch in turn. linorobot2_hardware does the same.</li>
+<li>The Sim MCU test checks out the linorobot2_hardware branch with the same name as the release.</li>
+<li>Rolling failures never block Jazzy or Lyrical changes.</li>
+</ul>
+<h2 id="rolling">Rolling<a class="headerlink" href="#rolling" title="Permanent link">&para;</a></h2>
+<p>Rolling changes all the time and can break for reasons outside this repository, such as packages that are missing from the Rolling apt repository. Support is best effort: it is built and tested, but a working robot is not promised, and fixes depend on someone needing them.</p>
+<p>Rolling gets its own Nav2 parameter file only once its parameters differ from Lyrical's. Until then it uses Lyrical's file.</p>
+<h2 id="adding-a-new-release">Adding a new release<a class="headerlink" href="#adding-a-new-release" title="Permanent link">&para;</a></h2>
+<p>When a new ROS 2 release comes out:</p>
+<ol>
+<li>Create its branch from <code>rolling</code>, and remove the Rolling-only workarounds that are no longer needed.</li>
+<li>Copy any <code>rolling</code> release files to files named after the new release.</li>
+<li>Add the release to the CI matrix and to the release lists in the docs.</li>
+<li>Decide whether the oldest release is still supported. If it is not, stop updating its branch and remove its release files from the others.</li>
+</ol>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../tools/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Simulation Tools">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Simulation Tools
+              </div>
+            </div>
+          </a>
+        
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.footer", "navigation.top", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

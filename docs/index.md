@@ -255,7 +255,7 @@ Documents the two Gazebo world generation tools in `linorobot2_gazebo`. `image_t
 | `linorobot2_base/config/ekf.yaml` | EKF sensor fusion configuration |
 | `linorobot2_description/urdf/<robot>_properties.urdf.xacro` | Robot dimensions and sensor poses |
 | `linorobot2_navigation/config/slam.yaml` | SLAM Toolbox configuration |
-| `linorobot2_navigation/config/navigation.yaml` | Nav2 configuration (including footprint) |
+| `linorobot2_navigation/config/nav2/` | Nav2 configuration: shared, per-release and per-robot files (footprint goes in your robot file) |
 | `linorobot2_navigation/maps/` | Where to save maps |
 
 ## Quick Reference: Key Launch Commands

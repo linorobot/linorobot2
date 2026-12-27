@@ -16,7 +16,7 @@ The branch rules on this page are agreed. Some of the parts that make them work 
 
 - [x] Shared fixes, Docker files and CI made the same for Jazzy and Lyrical. The remaining difference is the Nav2 parameters that Nav2 renamed or moved
 - [x] CI builds both Jazzy and Lyrical on every PR and in the scheduled build
-- [ ] Nav2 parameters split into layers
+- [x] Nav2 parameters split into layers
 - [ ] `jazzy` and `lyrical` brought to the same commit
 - [ ] The scheduled build also covers `rolling`
 - [ ] `rolling` branch created from `lyrical` (`install.bash` already clones the branch named by `ROS_DISTRO`, so it will pick it up)
@@ -50,7 +50,7 @@ Do **not** write code that rewrites one release's config into another's at run t
 
 ### Nav2 parameters
 
-`navigation.yaml` changes for two reasons: Nav2 changes its parameters between releases, and each robot needs its own size, speed and tolerance values. To keep those apart, the Nav2 parameters are split into layers that `navigation.launch.py` merges in this order (later files override earlier ones):
+The Nav2 parameters used to be one file, `navigation.yaml`, which changed for two reasons: Nav2 changes its parameters between releases, and each robot needs its own size, speed and tolerance values. To keep those apart, the Nav2 parameters are split into layers that `navigation.launch.py` and `slam.launch.py` merge in this order (later files override earlier ones):
 
 1. `config/nav2/common.yaml`: parameters that are the same on every release (most of them).
 2. `config/nav2/distro/<release>.yaml`: only the parameters that differ on that release, such as the `bt_navigator` error code names and the `FollowPath` controller block.
@@ -58,8 +58,7 @@ Do **not** write code that rewrites one release's config into another's at run t
 
 A robot file should only set simple values (footprint or radius, goal tolerances, AMCL update thresholds, velocity limits). Keep speed limits in `velocity_smoother` instead of the controller block where you can. The controller block is the part Nav2 changes most between releases, so a robot file that sets values there may need one version per release.
 
-!!! note
-    The file layout above is the plan. Until it is in place, `config/navigation.yaml` is still a single file.
+The merging is done by `linorobot2_navigation/nav2_params.py`. The launch log lists the files it merged. The per-robot files are described in [Navigation](navigation.md#configuration) and `config/nav2/robots/README.md`.
 
 ## Where each kind of change goes
 

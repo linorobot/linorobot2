@@ -21,7 +21,7 @@ from launch.conditions import IfCondition
 from launch_ros.substitutions import FindPackageShare
 from launch_ros.actions import Node
 from nav2_common.launch import RewrittenYaml
-from launch.conditions import IfCondition
+from linorobot2_navigation.nav2_params import MergedNav2Params
 
 
 MAP_NAME='turtlebot3_world' #change to the name of your own map here
@@ -39,9 +39,9 @@ def generate_launch_description():
         [FindPackageShare('linorobot2_navigation'), 'maps', f'{MAP_NAME}.yaml']
     )
 
-    nav2_config_path = PathJoinSubstitution(
-        [FindPackageShare('linorobot2_navigation'), 'config', 'navigation.yaml']
-    )
+    # Nav2 parameters: config/nav2/common.yaml + the release's file + the
+    # robot's file. See linorobot2_navigation/nav2_params.py.
+    nav2_config_path = MergedNav2Params(LaunchConfiguration('nav2_robot_params'))
 
     # Seed AMCL with the initial_pose_* launch args. Without an initial pose,
     # map->base_link never appears and the costmaps abort bringup after
@@ -59,6 +59,13 @@ def generate_launch_description():
     )
 
     return LaunchDescription([
+        DeclareLaunchArgument(
+            name='nav2_robot_params',
+            default_value='',
+            description='YAML file with robot-specific Nav2 parameters, merged last. '
+                        'Default: config/nav2/robots/$LINOROBOT2_BASE.yaml if it exists'
+        ),
+
         DeclareLaunchArgument(
             name='sim', 
             default_value='false',

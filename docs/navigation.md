@@ -18,13 +18,25 @@ Nav2 is a collection of servers that work together:
 
 ## Configuration
 
-Nav2 is configured in `linorobot2_navigation/config/navigation.yaml`. The defaults work well out of the box. For advanced tuning (adjusting the planner algorithm, controller parameters, or costmap layers), refer to the [Nav2 configuration guides](https://docs.nav2.org/configuration/index.html).
+Nav2 is configured by YAML files in `linorobot2_navigation/config/nav2/`. When Nav2 starts, `navigation.launch.py` and `slam.launch.py` merge them in this order, and later files override earlier ones:
+
+| File | Contents |
+|------|----------|
+| `common.yaml` | Parameters that are the same on every ROS 2 release (most of them) |
+| `distro/<release>.yaml` | Only the parameters that differ on your release, such as the controller block. Rolling uses the newest file |
+| `robots/<LINOROBOT2_BASE>.yaml`, or the file given by `nav2_robot_params:=` | Your robot's own parameters, if the file exists |
+
+The launch log lists the files it merged, for example `Nav2 parameters merged from: .../common.yaml, .../distro/jazzy.yaml`. The defaults work well out of the box. For advanced tuning (adjusting the planner algorithm, controller parameters, or costmap layers), refer to the [Nav2 configuration guides](https://docs.nav2.org/configuration/index.html).
+
+Put the parameters you change for your robot in a robot file rather than editing `common.yaml`. The robot file only needs the parameters you change, and keeping them separate means updates to linorobot2 and to Nav2 are much less likely to conflict with your changes. See `config/nav2/robots/README.md`, and [Supporting Multiple ROS 2 Releases](evolution.md) for why the files are split this way.
+
+Avoid setting parameters under `controller_server.FollowPath` in a robot file: that block is laid out differently on each release.
 
 ## Important: Set Your Robot's Footprint
 
 The one parameter you **must** configure for your specific robot is the footprint, which is the physical size of your robot. Nav2 uses this to ensure the robot doesn't plan paths that would cause it to collide with walls or obstacles.
 
-By default, `navigation.yaml` uses a circular approximation with `robot_radius: 0.22` (22 cm). Find this in both `local_costmap` and `global_costmap` sections:
+By default, `common.yaml` uses a circular approximation with `robot_radius: 0.22` (22 cm), in both the `local_costmap` and `global_costmap` sections. Override it in your robot file, for example `config/nav2/robots/<LINOROBOT2_BASE>.yaml`:
 
 ```yaml
 local_costmap:
@@ -44,11 +56,11 @@ local_costmap:
       footprint: "[[0.21, 0.195], [0.21, -0.195], [-0.21, -0.195], [-0.21, 0.195]]"
 ```
 
-Set the same footprint in `global_costmap` as well. Vertices are in meters, relative to `base_link` (robot center). List them in order around the perimeter.
+Set the same footprint in `global_costmap` as well. If your robot file sets `footprint`, the `robot_radius` from `common.yaml` can stay: Nav2 uses `footprint` whenever it is set. Vertices are in meters, relative to `base_link` (robot center). List them in order around the perimeter.
 
 For detailed guidance on measuring and setting the footprint, see the [Nav2 footprint setup guide](https://docs.nav2.org/setup_guides/footprint/setup_footprint.html).
 
-After changing `navigation.yaml`, rebuild the workspace:
+After adding or changing a robot file, rebuild the workspace (a file passed with `nav2_robot_params:=` is read directly and needs no rebuild):
 
 ```bash
 cd <robot_computer_ws>
@@ -128,8 +140,8 @@ For a detailed walkthrough of the RViz navigation interface, see the [Nav2 tutor
 
 **Robot drives into walls:** The footprint is too small. Increase `robot_radius` or widen the polygon footprint.
 
-**Robot refuses to move toward a goal:** The costmap inflation radius may be too large for tight spaces. Check `inflation_radius` in `navigation.yaml`.
+**Robot refuses to move toward a goal:** The costmap inflation radius may be too large for tight spaces. Check `inflation_radius` in `config/nav2/common.yaml`, and override it in your robot file.
 
 **Robot gets stuck spinning:** This is a recovery behavior. It happens when the local planner can't find a clear path. Try clearing the costmaps or sending a different goal.
 
-**Changes to navigation.yaml don't take effect:** Rebuild the workspace with `colcon build` and relaunch.
+**Changes to the Nav2 parameter files don't take effect:** Rebuild the workspace with `colcon build` and relaunch. Check the `Nav2 parameters merged from:` line in the launch log to see which files were used.

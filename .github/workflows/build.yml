@@ -3,9 +3,9 @@ on:
   schedule:
     - cron: '0 0 * * 5'  # Every Friday at midnight UTC
   push:
-    branches: [ jazzy, main, devel, 'upstream-pr/**' ]
+    branches: [ jazzy, lyrical ]
   pull_request:
-    branches: [ jazzy, main, devel, 'upstream-pr/**' ]
+    branches: [ jazzy, lyrical ]
   workflow_dispatch:
 
 concurrency:
@@ -14,17 +14,14 @@ concurrency:
 
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (github.base_ref || github.ref_name) == 'lyrical' && 'ubuntu-26.04' || 'ubuntu-24.04' }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - distro: jazzy
-            base_image: hardware
-          - distro: jazzy
-            base_image: gazebo
-          - distro: jazzy
-            base_image: gazebo-cuda
+        base_image: [hardware, gazebo, gazebo-cuda]
+        # althack/ros2 has no lyrical-cuda-gazebo image, so skip gazebo-cuda on lyrical
+        exclude:
+          - base_image: ${{ (github.base_ref || github.ref_name) == 'lyrical' && 'gazebo-cuda' || 'none' }}
     steps:
       - uses: actions/checkout@v5
 
@@ -34,27 +31,29 @@ jobs:
           bash install.bash --laser ld19 --udev-only
           cat /etc/udev/rules.d/ldlidar.rules
 
-      - name: Install and Build ROS2 environment - ${{ matrix.distro }} / ${{ matrix.base_image }}
+      - name: Install and Build ROS2 environment - ${{ matrix.base_image }}
         run: |
-          export ROS_DISTRO="${{ matrix.distro }}"
-          export DOCKER_ROS_DISTRO="${{ matrix.distro }}"
+          TARGET_BRANCH="${GITHUB_BASE_REF:-${GITHUB_REF_NAME:-jazzy}}"
+          export ROS_DISTRO="${TARGET_BRANCH}"
+          export DOCKER_ROS_DISTRO="${TARGET_BRANCH}"
           export ROBOT_BASE=2wd
           export LASER_SENSOR=ld19
           export BASE_IMAGE="${{ matrix.base_image }}"
           cd docker && docker compose build build
         shell: bash
 
-      - name: Sim MCU + SLAM + Nav2 integration test - ${{ matrix.distro }}
+      - name: Sim MCU + SLAM + Nav2 integration test - ${{ matrix.base_image }}
         if: matrix.base_image == 'hardware'
         run: |
           set -euo pipefail
-          export ROS_DISTRO="${{ matrix.distro }}"
-          export DOCKER_ROS_DISTRO="${{ matrix.distro }}"
+          TARGET_BRANCH="${GITHUB_BASE_REF:-${GITHUB_REF_NAME:-jazzy}}"
+          export ROS_DISTRO="${TARGET_BRANCH}"
+          export DOCKER_ROS_DISTRO="${TARGET_BRANCH}"
           export LINOROBOT2_HARDWARE_REPO="${{ vars.LINOROBOT2_HARDWARE_REPO || 'https://github.com/linorobot/linorobot2_hardware.git' }}"
-          export LINOROBOT2_HARDWARE_BRANCH="${{ vars.LINOROBOT2_HARDWARE_BRANCH || 'jazzy' }}"
+          export LINOROBOT2_HARDWARE_BRANCH="${{ vars.LINOROBOT2_HARDWARE_BRANCH || (github.base_ref || github.ref_name) }}"
           (cd docker && docker compose build sim-mcu)
 
-          SIM_NAME="ci-sim-mcu-${{ matrix.distro }}-${{ github.run_id }}-${{ github.run_attempt }}"
+          SIM_NAME="ci-sim-mcu-${TARGET_BRANCH}-${{ github.run_id }}-${{ github.run_attempt }}"
           cleanup() {
             docker rm -f "$SIM_NAME" >/dev/null 2>&1 || true
           }
@@ -64,7 +63,7 @@ jobs:
           docker run -d --name "$SIM_NAME" --network none \
             -e SIM_MCU_AGENT_IP=127.0.0.1 \
             -e SIM_MCU_AGENT_PORT=8888 \
-            "linorobot2:sim-mcu-${{ matrix.distro }}"
+            "linorobot2:sim-mcu-${TARGET_BRANCH}"
 
           docker run --rm --network "container:${SIM_NAME}" \
             -v "$PWD/docker/test_sim_mcu_slam_nav.py:/tmp/test_sim_mcu_slam_nav.py:ro" \
@@ -72,7 +71,7 @@ jobs:
             -e LINOROBOT2_BASE=2wd \
             -e LINOROBOT2_LASER_SENSOR="" \
             -e LINOROBOT2_DEPTH_SENSOR="" \
-            "linorobot2:hardware-${{ matrix.distro }}" \
+            "linorobot2:hardware-${TARGET_BRANCH}" \
             bash -c '
               set -eo pipefail
               PIDS=()

@@ -28,6 +28,7 @@ nav:
   - Navigation: navigation.md
   - Docker: docker.md
   - Simulation Tools: tools.md
+  - Supporting Multiple ROS 2 Releases: evolution.md
 
 markdown_extensions:
   - admonition

@@ -1,4 +1,8 @@
 name: colcon build
+# jazzy and lyrical share the same commit (see docs/evolution.md), so every
+# push, PR and scheduled run builds both releases. GitHub only runs scheduled
+# workflows on the default branch (jazzy); because the trees are the same,
+# that run covers lyrical too.
 on:
   schedule:
     - cron: '0 0 * * 5'  # Every Friday at midnight UTC
@@ -6,27 +10,32 @@ on:
     branches: [ jazzy, lyrical ]
   pull_request:
     branches: [ jazzy, lyrical ]
+  workflow_dispatch:
 jobs:
   build:
-    runs-on: ${{ (github.base_ref || github.ref_name) == 'lyrical' && 'ubuntu-26.04' || 'ubuntu-24.04' }}
+    runs-on: ${{ matrix.distro == 'lyrical' && 'ubuntu-26.04' || 'ubuntu-24.04' }}
     strategy:
       fail-fast: false
       matrix:
+        distro: [jazzy, lyrical]
         base_image: [hardware, gazebo, gazebo-cuda]
+        exclude:
+          # althack/ros2 has no lyrical-cuda-gazebo image
+          - distro: lyrical
+            base_image: gazebo-cuda
     steps:
       - uses: actions/checkout@v5
-      
+
       - name: Create fake udev directory for hardware builds
         run: |
           sudo mkdir -p /etc/udev/rules.d
           bash install.bash --laser ld19 --udev-only
           cat /etc/udev/rules.d/ldlidar.rules
 
-      - name: Install and Build ROS2 environment - ${{ matrix.base_image }}
+      - name: Install and Build ROS2 environment - ${{ matrix.distro }} / ${{ matrix.base_image }}
         run: |
-          TARGET_BRANCH="${GITHUB_BASE_REF:-${GITHUB_REF_NAME:-jazzy}}"
-          export ROS_DISTRO="${TARGET_BRANCH}"
-          export DOCKER_ROS_DISTRO="${TARGET_BRANCH}"
+          export ROS_DISTRO=${{ matrix.distro }}
+          export DOCKER_ROS_DISTRO=${{ matrix.distro }}
           export ROBOT_BASE=2wd
           export LASER_SENSOR=ld19
           export BASE_IMAGE=${{ matrix.base_image }}

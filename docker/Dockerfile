@@ -1,16 +1,16 @@
 ARG DOCKER_ROS_DISTRO=jazzy
-ARG BASE_IMAGE=gazebo-cuda
+ARG BASE_IMAGE=gazebo
 FROM althack/ros2:${DOCKER_ROS_DISTRO}-dev AS hardware
 FROM althack/ros2:${DOCKER_ROS_DISTRO}-gazebo AS gazebo
 FROM althack/ros2:${DOCKER_ROS_DISTRO}-cuda-gazebo AS gazebo-cuda
 
-FROM ${BASE_IMAGE:-gazebo-cuda} AS final
+FROM ${BASE_IMAGE:-gazebo} AS final
 
 # Build arguments
 ARG VIRTUALGL_VER="3.1"
 ARG TARGETARCH
 ARG DOCKER_ROS_DISTRO=jazzy
-ARG BASE_IMAGE=gazebo-cuda
+ARG BASE_IMAGE=gazebo
 ARG ROBOT_BASE=
 ARG LASER_SENSOR=
 ARG DEPTH_SENSOR=
@@ -60,6 +60,14 @@ RUN groupmod --gid ${HOST_GID} ${USERNAME} \
 USER ${USERNAME}
 RUN mkdir -p ${WORKSPACE}/src
 WORKDIR ${WORKSPACE}
+
+# Upgrade base-image packages before anything is built, so every package
+# built or installed below uses the current ROS sync. Upgrading after the
+# sensor drivers are built leaves their build cache pointing at libraries
+# that the upgrade replaced (e.g. libfastcdr.so.<old version>).
+RUN sudo apt-get update && \
+    sudo apt-get upgrade -y && \
+    sudo rm -rf /var/lib/apt/lists/*
 
 # Copy source code and import dependencies
 COPY --chown=${USERNAME}:${USERNAME} . ${WORKSPACE}/src/linorobot2

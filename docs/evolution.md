@@ -14,9 +14,11 @@ This page explains how linorobot2 supports several ROS 2 releases (currently Jaz
 
 The branch rules on this page are agreed. Some of the parts that make them work are still being built:
 
-- [ ] `jazzy` and `lyrical` brought to the same commit
+- [x] Shared fixes, Docker files and CI made the same for Jazzy and Lyrical. The remaining difference is the Nav2 parameters that Nav2 renamed or moved
+- [x] CI builds both Jazzy and Lyrical on every PR and in the scheduled build
 - [ ] Nav2 parameters split into layers
-- [ ] CI builds both Jazzy and Lyrical on every PR, and the scheduled build covers every release branch
+- [ ] `jazzy` and `lyrical` brought to the same commit
+- [ ] The scheduled build also covers `rolling`
 - [ ] `rolling` branch created from `lyrical` (`install.bash` already clones the branch named by `ROS_DISTRO`, so it will pick it up)
 
 Until these are done, some sections below describe the plan rather than what the code does today.

@@ -61,6 +61,14 @@ USER ${USERNAME}
 RUN mkdir -p ${WORKSPACE}/src
 WORKDIR ${WORKSPACE}
 
+# Upgrade base-image packages before anything is built, so every package
+# built or installed below uses the current ROS sync. Upgrading after the
+# sensor drivers are built leaves their build cache pointing at libraries
+# that the upgrade replaced (e.g. libfastcdr.so.<old version>).
+RUN sudo apt-get update && \
+    sudo apt-get upgrade -y && \
+    sudo rm -rf /var/lib/apt/lists/*
+
 # Copy source code and import dependencies
 COPY --chown=${USERNAME}:${USERNAME} . ${WORKSPACE}/src/linorobot2
 
@@ -87,10 +95,7 @@ RUN /bin/bash -c " \
     fi"
 
 # Update rosdep and install dependencies
-# Upgrade first so base-image ROS packages match the current sync; otherwise
-# newly installed packages can be ABI-incompatible with stale ones.
 RUN sudo apt-get update && \
-    sudo apt-get upgrade -y && \
     rosdep update --rosdistro=${DOCKER_ROS_DISTRO} && \
     rosdep install \
         --rosdistro=${DOCKER_ROS_DISTRO} \

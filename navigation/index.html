@@ -888,10 +888,35 @@
 <li><strong>Behavior Tree:</strong> Orchestrates the whole process, replanning when the path is blocked and executing recovery behaviors (spinning, backing up) when the robot gets stuck.</li>
 </ul>
 <h2 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h2>
-<p>Nav2 is configured in <code>linorobot2_navigation/config/navigation.yaml</code>. The defaults work well out of the box. For advanced tuning (adjusting the planner algorithm, controller parameters, or costmap layers), refer to the <a href="https://docs.nav2.org/configuration/index.html">Nav2 configuration guides</a>.</p>
+<p>Nav2 is configured by YAML files in <code>linorobot2_navigation/config/nav2/</code>. When Nav2 starts, <code>navigation.launch.py</code> and <code>slam.launch.py</code> merge them in this order, and later files override earlier ones:</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>common.yaml</code></td>
+<td>Parameters that are the same on every ROS 2 release (most of them)</td>
+</tr>
+<tr>
+<td><code>distro/&lt;release&gt;.yaml</code></td>
+<td>Only the parameters that differ on your release, such as the controller block. Rolling uses the newest file</td>
+</tr>
+<tr>
+<td><code>robots/&lt;LINOROBOT2_BASE&gt;.yaml</code>, or the file given by <code>nav2_robot_params:=</code></td>
+<td>Your robot's own parameters, if the file exists</td>
+</tr>
+</tbody>
+</table>
+<p>The launch log lists the files it merged, for example <code>Nav2 parameters merged from: .../common.yaml, .../distro/jazzy.yaml</code>. The defaults work well out of the box. For advanced tuning (adjusting the planner algorithm, controller parameters, or costmap layers), refer to the <a href="https://docs.nav2.org/configuration/index.html">Nav2 configuration guides</a>.</p>
+<p>Put the parameters you change for your robot in a robot file rather than editing <code>common.yaml</code>. The robot file only needs the parameters you change, and keeping them separate means updates to linorobot2 and to Nav2 are much less likely to conflict with your changes. See <code>config/nav2/robots/README.md</code>, and <a href="../evolution/">Supporting Multiple ROS 2 Releases</a> for why the files are split this way.</p>
+<p>Avoid setting parameters under <code>controller_server.FollowPath</code> in a robot file: that block is laid out differently on each release.</p>
 <h2 id="important-set-your-robots-footprint">Important: Set Your Robot's Footprint<a class="headerlink" href="#important-set-your-robots-footprint" title="Permanent link">&para;</a></h2>
 <p>The one parameter you <strong>must</strong> configure for your specific robot is the footprint, which is the physical size of your robot. Nav2 uses this to ensure the robot doesn't plan paths that would cause it to collide with walls or obstacles.</p>
-<p>By default, <code>navigation.yaml</code> uses a circular approximation with <code>robot_radius: 0.22</code> (22 cm). Find this in both <code>local_costmap</code> and <code>global_costmap</code> sections:</p>
+<p>By default, <code>common.yaml</code> uses a circular approximation with <code>robot_radius: 0.22</code> (22 cm), in both the <code>local_costmap</code> and <code>global_costmap</code> sections. Override it in your robot file, for example <code>config/nav2/robots/&lt;LINOROBOT2_BASE&gt;.yaml</code>:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nt">local_costmap</span><span class="p">:</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="w">  </span><span class="nt">local_costmap</span><span class="p">:</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="w">    </span><span class="nt">ros__parameters</span><span class="p">:</span>
@@ -904,9 +929,9 @@
 <a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="w">    </span><span class="nt">ros__parameters</span><span class="p">:</span>
 <a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="w">      </span><span class="nt">footprint</span><span class="p">:</span><span class="w"> </span><span class="s">"[[0.21,</span><span class="nv"> </span><span class="s">0.195],</span><span class="nv"> </span><span class="s">[0.21,</span><span class="nv"> </span><span class="s">-0.195],</span><span class="nv"> </span><span class="s">[-0.21,</span><span class="nv"> </span><span class="s">-0.195],</span><span class="nv"> </span><span class="s">[-0.21,</span><span class="nv"> </span><span class="s">0.195]]"</span>
 </code></pre></div>
-<p>Set the same footprint in <code>global_costmap</code> as well. Vertices are in meters, relative to <code>base_link</code> (robot center). List them in order around the perimeter.</p>
+<p>Set the same footprint in <code>global_costmap</code> as well. If your robot file sets <code>footprint</code>, the <code>robot_radius</code> from <code>common.yaml</code> can stay: Nav2 uses <code>footprint</code> whenever it is set. Vertices are in meters, relative to <code>base_link</code> (robot center). List them in order around the perimeter.</p>
 <p>For detailed guidance on measuring and setting the footprint, see the <a href="https://docs.nav2.org/setup_guides/footprint/setup_footprint.html">Nav2 footprint setup guide</a>.</p>
-<p>After changing <code>navigation.yaml</code>, rebuild the workspace:</p>
+<p>After adding or changing a robot file, rebuild the workspace (a file passed with <code>nav2_robot_params:=</code> is read directly and needs no rebuild):</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nb">cd</span><span class="w"> </span>&lt;robot_computer_ws&gt;
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>colcon<span class="w"> </span>build
 </code></pre></div>
@@ -950,9 +975,9 @@
 <h2 id="troubleshooting">Troubleshooting<a class="headerlink" href="#troubleshooting" title="Permanent link">&para;</a></h2>
 <p><strong><code>Invalid frame ID "map"</code> errors:</strong> Nav2 is running but AMCL hasn't localized yet. Set the 2D Pose Estimate in RViz.</p>
 <p><strong>Robot drives into walls:</strong> The footprint is too small. Increase <code>robot_radius</code> or widen the polygon footprint.</p>
-<p><strong>Robot refuses to move toward a goal:</strong> The costmap inflation radius may be too large for tight spaces. Check <code>inflation_radius</code> in <code>navigation.yaml</code>.</p>
+<p><strong>Robot refuses to move toward a goal:</strong> The costmap inflation radius may be too large for tight spaces. Check <code>inflation_radius</code> in <code>config/nav2/common.yaml</code>, and override it in your robot file.</p>
 <p><strong>Robot gets stuck spinning:</strong> This is a recovery behavior. It happens when the local planner can't find a clear path. Try clearing the costmaps or sending a different goal.</p>
-<p><strong>Changes to navigation.yaml don't take effect:</strong> Rebuild the workspace with <code>colcon build</code> and relaunch.</p>
+<p><strong>Changes to the Nav2 parameter files don't take effect:</strong> Rebuild the workspace with <code>colcon build</code> and relaunch. Check the <code>Nav2 parameters merged from:</code> line in the launch log to see which files were used.</p>
 
 
 

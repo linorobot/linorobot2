@@ -22,6 +22,7 @@ from launch.conditions import IfCondition
 from launch.substitutions import EnvironmentVariable
 from launch_ros.substitutions import FindPackageShare
 from launch_ros.actions import Node
+from linorobot2_navigation.nav2_params import MergedNav2Params
 
 
 def generate_launch_description():
@@ -37,9 +38,9 @@ def generate_launch_description():
         [FindPackageShare('nav2_bringup'), 'launch', 'navigation_launch.py']
     )
 
-    nav2_config_path = PathJoinSubstitution(
-        [FindPackageShare('linorobot2_navigation'), 'config', 'navigation.yaml']    
-    )
+    # Nav2 parameters: config/nav2/common.yaml + the release's file + the
+    # robot's file. See linorobot2_navigation/nav2_params.py.
+    nav2_config_path = MergedNav2Params(LaunchConfiguration('nav2_robot_params'))
 
     rviz_config_path = PathJoinSubstitution(
         [FindPackageShare('linorobot2_navigation'), 'rviz', 'linorobot2_slam.rviz']
@@ -52,6 +53,13 @@ def generate_launch_description():
         slam_param_name = 'params_file'
 
     return LaunchDescription([
+        DeclareLaunchArgument(
+            name='nav2_robot_params',
+            default_value='',
+            description='YAML file with robot-specific Nav2 parameters, merged last. '
+                        'Default: config/nav2/robots/$LINOROBOT2_BASE.yaml if it exists'
+        ),
+
         DeclareLaunchArgument(
             name='sim', 
             default_value='false',

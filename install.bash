@@ -223,9 +223,12 @@ function udev_ydlidar {
     sudo echo  'KERNEL=="ttyUSB*", ATTRS{idVendor}=="067b", ATTRS{idProduct}=="2303", MODE:="0666", GROUP:="dialout",  SYMLINK+="ydlidar"' >/etc/udev/rules.d/ydlidar-2303.rules
 }
 
+# raw.githubusercontent.com sometimes answers 503 when many CI jobs start at once.
+WGET_RETRY="--tries=5 --waitretry=5 --retry-on-http-error=429,503"
+
 function udev_ldlidar_stl_ros2 {
     cd /tmp
-    wget https://raw.githubusercontent.com/linorobot/ldlidar/ros2/ldlidar.rules
+    wget $WGET_RETRY -O ldlidar.rules https://raw.githubusercontent.com/linorobot/ldlidar/ros2/ldlidar.rules
     sudo cp ldlidar.rules /etc/udev/rules.d
 }
 
@@ -252,7 +255,7 @@ function udev_s3  { udev_sllidar_ros2; }
 
 function udev_realsense {
     cd /tmp
-    wget https://raw.githubusercontent.com/IntelRealSense/librealsense/master/config/99-realsense-libusb.rules
+    wget $WGET_RETRY -O 99-realsense-libusb.rules https://raw.githubusercontent.com/IntelRealSense/librealsense/master/config/99-realsense-libusb.rules
     sudo cp 99-realsense-libusb.rules /etc/udev/rules.d
 }
 

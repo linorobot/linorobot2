@@ -16,9 +16,13 @@ Edit `docker/.env` and set `DOCKER_ROS_DISTRO` to the ROS 2 release you want. It
 ```
 DOCKER_ROS_DISTRO=jazzy     # default
 DOCKER_ROS_DISTRO=lyrical   # required on the lyrical branch
+DOCKER_ROS_DISTRO=rolling   # required on the rolling branch
 ```
 
-The `rolling` branch sets this for you. To see why the default is the same on every branch, see [Supporting Multiple ROS 2 Releases](evolution.md).
+To see why the default is the same on every branch, see [Supporting Multiple ROS 2 Releases](evolution.md).
+
+!!! warning "Rolling images do not build at the moment"
+    ROS Rolling has moved to Ubuntu 26.04, but the althack/ros2 Rolling base images are still on Ubuntu 24.04, where rosdep has no Rolling packages. A `hardware` image fails to build, and a `gazebo` image builds but is missing packages such as `xacro` and `slam_toolbox`. This will be fixed once 26.04 Rolling images are available.
 
 Then set `BASE_IMAGE` to match your target use case:
 

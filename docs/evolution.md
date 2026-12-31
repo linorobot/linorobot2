@@ -18,8 +18,8 @@ The branch rules on this page are agreed. Some of the parts that make them work 
 - [x] CI builds both Jazzy and Lyrical on every PR and in the scheduled build
 - [x] Nav2 parameters split into layers
 - [x] `jazzy` and `lyrical` brought to the same commit
-- [ ] The scheduled build also covers `rolling`
-- [ ] `rolling` branch created from `lyrical` (`install.bash` already clones the branch named by `ROS_DISTRO`, so it will pick it up)
+- [x] `rolling` branch created from `lyrical` (`install.bash` clones the branch named by `ROS_DISTRO`, so it picks it up)
+- [ ] CI builds `rolling`. Waiting for Ubuntu 26.04 Rolling base images: Rolling has moved to Ubuntu 26.04, but althack's Rolling images are still on 24.04, where rosdep has no Rolling packages
 
 Until these are done, some sections below describe the plan rather than what the code does today.
 
@@ -113,8 +113,9 @@ See [Docker](docker.md#1-configure-dockerenv).
 
 ## CI
 
-- The build workflow takes the release from the branch it runs on. A PR to `jazzy` or `lyrical` builds both releases.
-- GitHub only runs scheduled workflows on the default branch (`jazzy`). The weekly scheduled build therefore runs from `jazzy` and checks out each release branch in turn. linorobot2_hardware does the same.
+- `build.yml` builds both Jazzy and Lyrical on every push and PR to `jazzy` or `lyrical`, because the two branches are the same commit.
+- GitHub only runs scheduled workflows on the default branch (`jazzy`). The weekly build runs from `jazzy`, and covers `lyrical` because the trees are the same.
+- Rolling will get its own workflow, so that a Rolling failure never turns the Jazzy and Lyrical build red. Its weekly run will start from `jazzy` and check out the `rolling` branch, as linorobot2_hardware does.
 - The Sim MCU test checks out the linorobot2_hardware branch with the same name as the release.
 - Rolling failures never block Jazzy or Lyrical changes.
 

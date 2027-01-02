@@ -322,8 +322,12 @@ function install_microros {
             git clone -b $ROS_DISTRO https://github.com/micro-ROS/micro_ros_setup.git src/micro_ros_setup
     fi
     sudo apt install -y python3-vcstool build-essential
-    sudo apt update && rosdep update
-    rosdep init || echo "rosdep already initialized"
+    sudo apt update
+    # rosdep init needs root and must run before the first rosdep update.
+    if [ ! -f /etc/ros/rosdep/sources.list.d/20-default.list ]; then
+        sudo rosdep init
+    fi
+    rosdep update
     # ROSDEP_SKIP_KEYS: see install_linorobot2_pkg
     rosdep install --from-path src --ignore-src -y --skip-keys microxrcedds_agent --skip-keys micro_ros_agent \
         ${ROSDEP_SKIP_KEYS:+--skip-keys "$ROSDEP_SKIP_KEYS"}

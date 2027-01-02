@@ -4,6 +4,22 @@ FROM althack/ros2:${DOCKER_ROS_DISTRO}-dev AS hardware
 FROM althack/ros2:${DOCKER_ROS_DISTRO}-gazebo AS gazebo
 FROM althack/ros2:${DOCKER_ROS_DISTRO}-cuda-gazebo AS gazebo-cuda
 
+# hardware-ros-base: the same as hardware, but built on the official
+# ros:<distro>-ros-base image instead of althack/ros2. Used for Rolling, where
+# althack's images are still on an Ubuntu release that no longer gets Rolling
+# packages. Make it look like the althack images: a user named ros with
+# UID/GID 1000 (the official Ubuntu 24.04+ images already have a user named
+# ubuntu at 1000, so rename it) and the tools the steps below need.
+FROM ros:${DOCKER_ROS_DISTRO}-ros-base AS hardware-ros-base
+RUN if id ubuntu >/dev/null 2>&1; then \
+        usermod -l ros -d /home/ros -m ubuntu && groupmod -n ros ubuntu; \
+    else \
+        groupadd --gid 1000 ros && useradd --uid 1000 --gid 1000 -m -s /bin/bash ros; \
+    fi && \
+    apt-get update && \
+    apt-get install -y --no-install-recommends sudo wget lsb-release python3-pip && \
+    rm -rf /var/lib/apt/lists/*
+
 FROM ${BASE_IMAGE:-gazebo} AS final
 
 # Build arguments
@@ -18,6 +34,9 @@ ARG USERNAME=ros
 ARG WORKSPACE=/home/ros/linorobot2_ws
 ARG HOST_UID=1000
 ARG HOST_GID=1000
+# Extra rosdep keys to skip, space separated. Empty for Jazzy and Lyrical.
+# Rolling CI sets the Nav2/SLAM keys that have no Rolling packages yet.
+ARG ROSDEP_SKIP_KEYS=
 ARG BIN_TO_WRAP="ros2 rviz2 rqt rqt_graph rqt_image_view rqt_plot rqt_console rqt_tf_tree python3"
 
 # Set environment variables
@@ -80,9 +99,10 @@ RUN if [ "$BASE_IMAGE" = 'gazebo-cuda' ]; then \
         echo 'done' >> ~/.bashrc ; \
     fi
 
-# Install sensor drivers (hardware mode only)
+# Install sensor drivers (hardware and hardware-ros-base only).
+# install.bash reads ROSDEP_SKIP_KEYS from the environment.
 RUN /bin/bash -c " \
-    if [ '${BASE_IMAGE}' = 'hardware' ]; then \
+    if [[ '${BASE_IMAGE}' == hardware* ]]; then \
         source /opt/ros/${DOCKER_ROS_DISTRO}/setup.bash && \
         sudo apt-get update && \
         bash ${WORKSPACE}/src/linorobot2/install.bash \
@@ -102,7 +122,8 @@ RUN sudo apt-get update && \
         --from-paths src \
         -iry \
         --os=ubuntu:$(lsb_release --codename | cut -f2) \
-        --skip-keys microxrcedds_agent && \
+        --skip-keys microxrcedds_agent \
+        ${ROSDEP_SKIP_KEYS:+--skip-keys "${ROSDEP_SKIP_KEYS}"} && \
     sudo rm -rf /var/lib/apt/lists/*
 
 # Build the workspace

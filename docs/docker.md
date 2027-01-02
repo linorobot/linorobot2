@@ -21,8 +21,14 @@ DOCKER_ROS_DISTRO=rolling   # required on the rolling branch
 
 To see why the default is the same on every branch, see [Supporting Multiple ROS 2 Releases](evolution.md).
 
-!!! warning "Rolling images do not build at the moment"
-    ROS Rolling has moved to Ubuntu 26.04, but the althack/ros2 Rolling base images are still on Ubuntu 24.04, where rosdep has no Rolling packages. A `hardware` image fails to build, and a `gazebo` image builds but is missing packages such as `xacro` and `slam_toolbox`. This will be fixed once 26.04 Rolling images are available.
+!!! warning "Rolling: build only, no navigation"
+    The althack/ros2 Rolling images are still on Ubuntu 24.04, which no longer gets Rolling packages, so use `BASE_IMAGE=hardware-ros-base` on Rolling. Some run-time dependencies (Nav2, slam_toolbox, joy_linux) have no Rolling packages yet, so also set `ROSDEP_SKIP_KEYS` to the list in `.github/workflows/build-rolling.yml`, for example:
+
+    ```
+    ROSDEP_SKIP_KEYS="nav2_bringup nav2_common nav2_route slam_toolbox joy_linux"
+    ```
+
+    The image then builds, but navigation, SLAM and joystick teleop will not run in it.
 
 Then set `BASE_IMAGE` to match your target use case:
 
@@ -30,6 +36,7 @@ Then set `BASE_IMAGE` to match your target use case:
 BASE_IMAGE=hardware      # Physical Robot
 BASE_IMAGE=gazebo        # Simulated Robot
 BASE_IMAGE=gazebo-cuda   # Gazebo simulation with CUDA support (recommended if you have an NVIDIA GPU)
+BASE_IMAGE=hardware-ros-base  # Physical Robot, on the official ros:<distro>-ros-base image (use on Rolling)
 ```
 
 If you are using `gazebo-cuda`, set the GPU to use for rendering:

@@ -19,7 +19,7 @@ The branch rules on this page are agreed. Some of the parts that make them work 
 - [x] Nav2 parameters split into layers
 - [x] `jazzy` and `lyrical` brought to the same commit
 - [x] `rolling` branch created from `lyrical` (`install.bash` clones the branch named by `ROS_DISTRO`, so it picks it up)
-- [ ] CI builds `rolling`. Waiting for Ubuntu 26.04 Rolling base images: Rolling has moved to Ubuntu 26.04, but althack's Rolling images are still on 24.04, where rosdep has no Rolling packages
+- [x] CI builds `rolling` (build only: Nav2, slam_toolbox and joy_linux have no Rolling packages yet, see [Rolling](#rolling))
 
 Until these are done, some sections below describe the plan rather than what the code does today.
 
@@ -115,13 +115,18 @@ See [Docker](docker.md#1-configure-dockerenv).
 
 - `build.yml` builds both Jazzy and Lyrical on every push and PR to `jazzy` or `lyrical`, because the two branches are the same commit.
 - GitHub only runs scheduled workflows on the default branch (`jazzy`). The weekly build runs from `jazzy`, and covers `lyrical` because the trees are the same.
-- Rolling will get its own workflow, so that a Rolling failure never turns the Jazzy and Lyrical build red. Its weekly run will start from `jazzy` and check out the `rolling` branch, as linorobot2_hardware does.
+- `build-rolling.yml` builds Rolling on every push and PR to `rolling`. It is a separate workflow so that a Rolling failure never turns the Jazzy and Lyrical build red. Its weekly run starts from `jazzy` and checks out the `rolling` branch, as linorobot2_hardware does.
 - The Sim MCU test checks out the linorobot2_hardware branch with the same name as the release.
 - Rolling failures never block Jazzy or Lyrical changes.
 
 ## Rolling
 
 Rolling changes all the time and can break for reasons outside this repository, such as packages that are missing from the Rolling apt repository. Support is best effort: it is built and tested, but a working robot is not promised, and fixes depend on someone needing them.
+
+Rolling CI is a build check. It builds the hardware install (the micro-ROS agent and sensor drivers, built from source) and every linorobot2 package against Rolling, which catches breaks such as rosidl changes early. It does not start Nav2:
+
+- althack's Rolling images are still on Ubuntu 24.04, which no longer gets Rolling packages, so Rolling uses the `hardware-ros-base` image, built on the official `ros:rolling-ros-base` image (Ubuntu 26.04).
+- Some run-time dependencies have no Rolling packages on Ubuntu 26.04 yet: Nav2, slam_toolbox and joy_linux. linorobot2 only needs them at run time, so the build skips their rosdep keys with `ROSDEP_SKIP_KEYS`. The current list is in `.github/workflows/build-rolling.yml`; remove each key once it is released for Rolling.
 
 Rolling gets its own Nav2 parameter file only once its parameters differ from Lyrical's. Until then it uses Lyrical's file.
 

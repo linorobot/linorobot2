@@ -1001,8 +1001,8 @@
 <li>[x] CI builds both Jazzy and Lyrical on every PR and in the scheduled build</li>
 <li>[x] Nav2 parameters split into layers</li>
 <li>[x] <code>jazzy</code> and <code>lyrical</code> brought to the same commit</li>
-<li>[ ] The scheduled build also covers <code>rolling</code></li>
-<li>[ ] <code>rolling</code> branch created from <code>lyrical</code> (<code>install.bash</code> already clones the branch named by <code>ROS_DISTRO</code>, so it will pick it up)</li>
+<li>[x] <code>rolling</code> branch created from <code>lyrical</code> (<code>install.bash</code> clones the branch named by <code>ROS_DISTRO</code>, so it picks it up)</li>
+<li>[x] CI builds <code>rolling</code> (build only: Nav2, slam_toolbox and joy_linux have no Rolling packages yet, see <a href="#rolling">Rolling</a>)</li>
 </ul>
 <p>Until these are done, some sections below describe the plan rather than what the code does today.</p>
 <h2 id="why-we-do-it-this-way">Why we do it this way<a class="headerlink" href="#why-we-do-it-this-way" title="Permanent link">&para;</a></h2>
@@ -1100,13 +1100,19 @@
 <p>See <a href="../docker/#1-configure-dockerenv">Docker</a>.</p>
 <h2 id="ci">CI<a class="headerlink" href="#ci" title="Permanent link">&para;</a></h2>
 <ul>
-<li>The build workflow takes the release from the branch it runs on. A PR to <code>jazzy</code> or <code>lyrical</code> builds both releases.</li>
-<li>GitHub only runs scheduled workflows on the default branch (<code>jazzy</code>). The weekly scheduled build therefore runs from <code>jazzy</code> and checks out each release branch in turn. linorobot2_hardware does the same.</li>
+<li><code>build.yml</code> builds both Jazzy and Lyrical on every push and PR to <code>jazzy</code> or <code>lyrical</code>, because the two branches are the same commit.</li>
+<li>GitHub only runs scheduled workflows on the default branch (<code>jazzy</code>). The weekly build runs from <code>jazzy</code>, and covers <code>lyrical</code> because the trees are the same.</li>
+<li><code>build-rolling.yml</code> builds Rolling on every push and PR to <code>rolling</code>. It is a separate workflow so that a Rolling failure never turns the Jazzy and Lyrical build red. Its weekly run starts from <code>jazzy</code> and checks out the <code>rolling</code> branch, as linorobot2_hardware does.</li>
 <li>The Sim MCU test checks out the linorobot2_hardware branch with the same name as the release.</li>
 <li>Rolling failures never block Jazzy or Lyrical changes.</li>
 </ul>
 <h2 id="rolling">Rolling<a class="headerlink" href="#rolling" title="Permanent link">&para;</a></h2>
 <p>Rolling changes all the time and can break for reasons outside this repository, such as packages that are missing from the Rolling apt repository. Support is best effort: it is built and tested, but a working robot is not promised, and fixes depend on someone needing them.</p>
+<p>Rolling CI is a build check. It builds the hardware install (the micro-ROS agent and sensor drivers, built from source) and every linorobot2 package against Rolling, which catches breaks such as rosidl changes early. It does not start Nav2:</p>
+<ul>
+<li>althack's Rolling images are still on Ubuntu 24.04, which no longer gets Rolling packages, so Rolling uses the <code>hardware-ros-base</code> image, built on the official <code>ros:rolling-ros-base</code> image (Ubuntu 26.04).</li>
+<li>Some run-time dependencies have no Rolling packages on Ubuntu 26.04 yet: Nav2, slam_toolbox and joy_linux. linorobot2 only needs them at run time, so the build skips their rosdep keys with <code>ROSDEP_SKIP_KEYS</code>. The current list is in <code>.github/workflows/build-rolling.yml</code>; remove each key once it is released for Rolling.</li>
+</ul>
 <p>Rolling gets its own Nav2 parameter file only once its parameters differ from Lyrical's. Until then it uses Lyrical's file.</p>
 <h2 id="adding-a-new-release">Adding a new release<a class="headerlink" href="#adding-a-new-release" title="Permanent link">&para;</a></h2>
 <p>When a new ROS 2 release comes out:</p>

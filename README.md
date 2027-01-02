@@ -7,6 +7,7 @@ ROS 2 Distro | Branch | Build status
 :----------: | :----: | :----------:
 **Jazzy** | [`jazzy`](../../tree/jazzy) | [![Jazzy Build](../../actions/workflows/build.yml/badge.svg?branch=jazzy)](../../actions/workflows/build.yml?branch=jazzy)
 **Lyrical** | [`lyrical`](../../tree/lyrical) | [![Lyrical Build](../../actions/workflows/build.yml/badge.svg?branch=lyrical)](../../actions/workflows/build.yml?branch=lyrical)
+**Rolling** (best effort, build only) | [`rolling`](../../tree/rolling) | [![Rolling Build](../../actions/workflows/build-rolling.yml/badge.svg)](../../actions/workflows/build-rolling.yml)
 
 # linorobot2
 

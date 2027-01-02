@@ -1,0 +1,50 @@
+name: colcon build (rolling)
+# Rolling is best effort (see docs/evolution.md), so it has its own workflow:
+# a Rolling failure never turns the Jazzy/Lyrical build red or blocks their PRs.
+#
+# It builds the hardware install (micro-ROS agent and sensor drivers built from
+# source) plus every linorobot2 package against Rolling, to catch breaks coming
+# from Rolling early. It uses the official ros:rolling-ros-base image, because
+# althack's Rolling images are still on Ubuntu 24.04, which no longer gets
+# Rolling packages. Some run-time dependencies have no Rolling packages on
+# Ubuntu 26.04 yet, so their keys are skipped (ROSDEP_SKIP_KEYS below). This is
+# a build check and does not start Nav2.
+#
+# GitHub only runs scheduled workflows on the default branch (jazzy), so the
+# weekly run starts from jazzy and checks out the rolling branch. Pushes and
+# PRs to rolling build their own commit.
+on:
+  schedule:
+    - cron: '0 0 * * 5'  # Every Friday at midnight UTC
+  push:
+    branches: [ rolling ]
+  pull_request:
+    branches: [ rolling ]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          # Empty means the commit that triggered the run (a push or PR to rolling).
+          ref: ${{ (github.base_ref || github.ref_name) != 'rolling' && 'rolling' || '' }}
+
+      - name: Create fake udev directory for hardware builds
+        run: |
+          sudo mkdir -p /etc/udev/rules.d
+          bash install.bash --laser ld19 --udev-only
+          cat /etc/udev/rules.d/ldlidar.rules
+
+      - name: Install and Build ROS2 environment - rolling / hardware-ros-base
+        run: |
+          export ROS_DISTRO=rolling
+          export DOCKER_ROS_DISTRO=rolling
+          export ROBOT_BASE=2wd
+          export LASER_SENSOR=ld19
+          export BASE_IMAGE=hardware-ros-base
+          # Run-time dependencies with no Rolling packages on Ubuntu 26.04 yet.
+          # Remove each one once it is released for Rolling.
+          export ROSDEP_SKIP_KEYS="nav2_bringup nav2_common nav2_route slam_toolbox joy_linux"
+          cd docker && docker compose build
+        shell: bash

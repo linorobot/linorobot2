@@ -324,13 +324,20 @@ function install_microros {
     sudo apt install -y python3-vcstool build-essential
     sudo apt update && rosdep update
     rosdep init || echo "rosdep already initialized"
-    rosdep install --from-path src --ignore-src -y --skip-keys microxrcedds_agent --skip-keys micro_ros_agent
+    # ROSDEP_SKIP_KEYS: see install_linorobot2_pkg
+    rosdep install --from-path src --ignore-src -y --skip-keys microxrcedds_agent --skip-keys micro_ros_agent \
+        ${ROSDEP_SKIP_KEYS:+--skip-keys "$ROSDEP_SKIP_KEYS"}
     colcon build
     source $WORKSPACE/install/setup.bash
 }
 
 function setup_microros_agent {
     cd $WORKSPACE
+    # create_agent_ws.sh runs its own rosdep install over the whole workspace;
+    # it adds EXTERNAL_SKIP to its skip list.
+    if [ -n "${ROSDEP_SKIP_KEYS:-}" ]; then
+        export EXTERNAL_SKIP="${EXTERNAL_SKIP:-} $ROSDEP_SKIP_KEYS"
+    fi
     ros2 run micro_ros_setup create_agent_ws.sh
     ros2 run micro_ros_setup build_agent.sh
     source $WORKSPACE/install/setup.bash
@@ -345,7 +352,10 @@ function install_linorobot2_pkg {
     cd $WORKSPACE/src/linorobot2/linorobot2_gazebo
     touch COLCON_IGNORE
     cd $WORKSPACE
-    rosdep update && rosdep install --from-path src --ignore-src -y --skip-keys microxrcedds_agent
+    # ROSDEP_SKIP_KEYS (optional, space separated) skips extra keys, e.g. Nav2
+    # packages on Rolling before they are released there.
+    rosdep update && rosdep install --from-path src --ignore-src -y --skip-keys microxrcedds_agent \
+        ${ROSDEP_SKIP_KEYS:+--skip-keys "$ROSDEP_SKIP_KEYS"}
     colcon build
     source $WORKSPACE/install/setup.bash
 }
